@@ -21,20 +21,20 @@ type Props = {
 const P = tokens.accent;
 const FG = tokens.onSurface;
 const MFG = tokens.onSurfaceVariant;
-const ACCENT = tokens.surface;
+const ICON_BG = tokens.surface;
 
 const categoryIcons: Record<
   string,
   { icon: React.ReactElement; bg: string }
 > = {
-  LOGEMENT: { icon: <Home size={16} color={P} />, bg: ACCENT },
-  NOURRITURE: { icon: <UtensilsCrossed size={16} color={P} />, bg: ACCENT },
-  TRANSPORT: { icon: <Car size={16} color={P} />, bg: ACCENT },
-  LOISIRS: { icon: <Gamepad2 size={16} color={P} />, bg: ACCENT },
-  SANTE: { icon: <Heart size={16} color={P} />, bg: ACCENT },
-  EDUCATION: { icon: <BookOpen size={16} color={P} />, bg: ACCENT },
-  SERVICES: { icon: <Wrench size={16} color={P} />, bg: ACCENT },
-  AUTRES: { icon: <MoreHorizontal size={16} color={P} />, bg: ACCENT },
+  LOGEMENT: { icon: <Home size={16} color={P} />, bg: ICON_BG },
+  NOURRITURE: { icon: <UtensilsCrossed size={16} color={P} />, bg: ICON_BG },
+  TRANSPORT: { icon: <Car size={16} color={P} />, bg: ICON_BG },
+  LOISIRS: { icon: <Gamepad2 size={16} color={P} />, bg: ICON_BG },
+  SANTE: { icon: <Heart size={16} color={P} />, bg: ICON_BG },
+  EDUCATION: { icon: <BookOpen size={16} color={P} />, bg: ICON_BG },
+  SERVICES: { icon: <Wrench size={16} color={P} />, bg: ICON_BG },
+  AUTRES: { icon: <MoreHorizontal size={16} color={P} />, bg: ICON_BG },
 };
 
 const frequencyLabels: Record<string, string> = {
@@ -106,6 +106,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 17,
+    fontFamily: "DMSans_600SemiBold",
     fontWeight: "600",
     color: FG,
   },
@@ -119,6 +120,7 @@ const styles = StyleSheet.create({
   },
   total: {
     fontSize: 13,
+    fontFamily: "DMSans_600SemiBold",
     fontWeight: "600",
     color: FG,
   },
@@ -150,13 +152,14 @@ const styles = StyleSheet.create({
     color: FG,
   },
   freqBadge: {
-    backgroundColor: ACCENT,
+    backgroundColor: ICON_BG,
     borderRadius: 3,
     paddingHorizontal: 6,
     paddingVertical: 2,
   },
   freqText: {
     fontSize: 10,
+    fontFamily: "DMSans_600SemiBold",
     fontWeight: "600",
     color: P,
   },
@@ -166,6 +169,7 @@ const styles = StyleSheet.create({
   },
   amount: {
     fontSize: 13,
+    fontFamily: "DMSans_600SemiBold",
     fontWeight: "600",
     color: FG,
   },

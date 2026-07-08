@@ -15,6 +15,8 @@ import {
   BottomSheetBackdropProps,
 } from "@gorhom/bottom-sheet";
 import { tokens } from "@/lib/tokens";
+import { useNetworkStatus } from "@/hooks/useNetworkStatus";
+import { OfflineState } from "@/components/ui/OfflineState";
 import { BalanceSection } from "@/components/dashboard/BalanceSection";
 import { QuickActions } from "@/components/dashboard/QuickActions";
 import { AlertBanner } from "@/components/dashboard/AlertBanner";
@@ -197,9 +199,15 @@ const Index = () => {
     setRefreshing(false);
   }, []);
 
+  const { isConnected } = useNetworkStatus();
+
   const openBudgetSheet = useCallback(() => {
     budgetSheetRef.current?.present();
   }, []);
+
+  if (!isConnected) {
+    return <OfflineState />;
+  }
 
   const onQuickAction = useCallback(
     (label: string) => {

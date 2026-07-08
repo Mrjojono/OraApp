@@ -7,9 +7,12 @@ import {
 } from "react-native";
 import { useRouter } from "expo-router";
 import { tokens } from "@/lib/tokens";
+import { useNetworkStatus } from "@/hooks/useNetworkStatus";
+import { OfflineState } from "@/components/ui/OfflineState";
 import { useEducationPaths } from "@/queries/useEducation";
 import { SkeletonList } from "@/components/ui/Skeleton";
 import { ErrorState } from "@/components/ui/ErrorState";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { RecoCard } from "@/components/education/RecoCard";
 import { PathCard } from "@/components/education/PathCard";
 
@@ -31,8 +34,13 @@ const mockRecos = [
 ];
 
 export default function Education() {
+  const { isConnected } = useNetworkStatus();
   const router = useRouter();
   const { data: paths, isLoading, error, refetch, isRefetching } = useEducationPaths();
+
+  if (!isConnected) {
+    return <OfflineState />;
+  }
 
   if (isLoading) {
     return (
@@ -56,6 +64,18 @@ export default function Education() {
     return (
       <View style={styles.container}>
         <ErrorState onRetry={refetch} />
+      </View>
+    );
+  }
+
+  if (!paths) {
+    return (
+      <View style={styles.container}>
+        <EmptyState
+          title="Aucun parcours disponible"
+          description="Les parcours éducatifs apparaîtront ici bientôt."
+          variant="data"
+        />
       </View>
     );
   }

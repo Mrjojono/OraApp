@@ -76,7 +76,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   badgeText: {
-    fontFamily: "DMSans_500Medium",
+    fontFamily: "DMSans_600SemiBold",
     fontSize: 11,
     color: tokens.accent,
     fontWeight: "600",
@@ -88,7 +88,7 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
   },
   scoreNum: {
-    fontFamily: "BebasNeue_400Regular",
+    fontFamily: "PlayfairDisplay_700Bold",
     fontSize: 56,
     color: tokens.onSurface,
   },

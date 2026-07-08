@@ -16,16 +16,16 @@ export function AlertBanner({
   onPress,
 }: Props) {
   return (
-    <View style={styles.container}>
+    <Pressable onPress={onPress} style={styles.container}>
       <AlertTriangle size={20} color={tokens.warning} />
       <View style={styles.content}>
         <Text style={styles.title}>{title}</Text>
         <Text style={styles.message}>{message}</Text>
-        <Pressable onPress={onPress}>
+        <Pressable>
           <Text style={styles.cta}>{cta}</Text>
         </Pressable>
       </View>
-    </View>
+    </Pressable>
   );
 }
 

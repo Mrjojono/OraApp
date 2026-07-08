@@ -78,11 +78,13 @@ const styles = StyleSheet.create({
   },
   boxTitle: {
     fontSize: 13,
+    fontFamily: "DMSans_600SemiBold",
     fontWeight: "600",
     color: FG,
   },
   boxAmount: {
     fontSize: 22,
+    fontFamily: "DMSans_700Bold",
     fontWeight: "700",
     color: FG,
   },

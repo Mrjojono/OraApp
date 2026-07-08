@@ -116,6 +116,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 18,
+    fontFamily: "DMSans_600SemiBold",
     fontWeight: "600",
     color: tokens.onSurface,
     marginBottom: 4,
@@ -132,6 +133,7 @@ const styles = StyleSheet.create({
   },
   levelLabel: {
     fontSize: 13,
+    fontFamily: "DMSans_600SemiBold",
     fontWeight: "600",
   },
   scoreSection: {
@@ -142,7 +144,7 @@ const styles = StyleSheet.create({
     alignItems: "baseline",
   },
   bigScore: {
-    fontFamily: "BebasNeue_400Regular",
+    fontFamily: "PlayfairDisplay_700Bold",
     fontSize: 48,
     lineHeight: 48,
   },
@@ -174,6 +176,7 @@ const styles = StyleSheet.create({
   },
   statValue: {
     fontSize: 16,
+    fontFamily: "DMSans_700Bold",
     fontWeight: "700",
     color: tokens.onSurface,
   },
@@ -189,6 +192,7 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 13,
+    fontFamily: "DMSans_600SemiBold",
     fontWeight: "600",
     textTransform: "uppercase",
     letterSpacing: 0.5,

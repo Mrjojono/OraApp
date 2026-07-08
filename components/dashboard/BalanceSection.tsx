@@ -34,7 +34,7 @@ const styles = StyleSheet.create({
     color: "#8E8E93",
   },
   amount: {
-    fontFamily: "BebasNeue_400Regular",
+    fontFamily: "PlayfairDisplay_700Bold",
     fontSize: 44,
     color: tokens.onSurface,
     letterSpacing: -1,

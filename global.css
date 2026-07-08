@@ -4,6 +4,8 @@
 @import "tailwindcss/preflight";
 @import "tailwindcss/utilities";
 
+/* Design tokens – single source of truth: lib/tokens.ts */
+
 @layer base {
     :root {
         --background: 0 0% 5%;
@@ -57,6 +59,7 @@
 }
 
 @theme {
+    --font-display: "PlayfairDisplay_700Bold", serif;
     --font-bebas: "BebasNeue_400Regular", sans-serif;
 
     --color-surface: #1A1A1A;
@@ -78,8 +81,13 @@
     --color-input: #4A4A4E;
     --color-popover: #1A1A1A;
     --color-popover-foreground: #FFFFFF;
+    --color-muted: #999999;
     --color-muted-foreground: #B0B0B0;
     --color-accent: #34C759;
+    --color-accent-container: rgba(52,199,89,0.12);
+    --color-warning: #FFC043;
+    --color-warning-bg: #3A2A1A;
+    --color-positive: #30D158;
     --color-accent-foreground: #FFFFFF;
     --color-border: #4A4A4E;
     --color-ring: #34C759;

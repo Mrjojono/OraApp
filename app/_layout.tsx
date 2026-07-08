@@ -7,6 +7,10 @@ import { StatusBar } from "expo-status-bar";
 import { useFonts } from "expo-font";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ThemeProvider } from "@react-navigation/native";
+import {
+  PlayfairDisplay_400Regular,
+  PlayfairDisplay_700Bold,
+} from "@expo-google-fonts/playfair-display";
 import { BebasNeue_400Regular } from "@expo-google-fonts/bebas-neue";
 import {
   PlusJakartaSans_400Regular,
@@ -17,6 +21,8 @@ import {
 import {
   DMSans_400Regular,
   DMSans_500Medium,
+  DMSans_600SemiBold,
+  DMSans_700Bold,
 } from "@expo-google-fonts/dm-sans";
 import "../global.css";
 import { PortalHost } from "@rn-primitives/portal";
@@ -24,6 +30,7 @@ import { AuthProvider } from "@/contexts/AuthContext";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
 import CustomAlert from "@/components/ui/CustomAlert";
+import { OfflineBanner } from "@/components/ui/OfflineBanner";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -42,8 +49,8 @@ const navigationTheme = {
   fonts: {
     regular: { fontFamily: "DMSans_400Regular", fontWeight: "400" as const, fontSize: 14 },
     medium: { fontFamily: "DMSans_500Medium", fontWeight: "500" as const, fontSize: 14 },
-    bold: { fontFamily: "DMSans_400Regular", fontWeight: "700" as const, fontSize: 14 },
-    heavy: { fontFamily: "DMSans_400Regular", fontWeight: "900" as const, fontSize: 14 },
+    bold: { fontFamily: "DMSans_700Bold", fontWeight: "700" as const, fontSize: 14 },
+    heavy: { fontFamily: "DMSans_700Bold", fontWeight: "900" as const, fontSize: 14 },
   },
 };
 
@@ -53,6 +60,10 @@ export default function RootLayout() {
     BebasNeue_400Regular,
     DMSans_400Regular,
     DMSans_500Medium,
+    DMSans_600SemiBold,
+    DMSans_700Bold,
+    PlayfairDisplay_400Regular,
+    PlayfairDisplay_700Bold,
     PlusJakartaSans_400Regular,
     PlusJakartaSans_600SemiBold,
     PlusJakartaSans_700Bold,
@@ -81,6 +92,7 @@ export default function RootLayout() {
       <ThemeProvider value={navigationTheme}>
       <AuthProvider>
         <GestureHandlerRootView style={{ flex: 1, backgroundColor: "#0D0D0D" }}>
+          <OfflineBanner />
           <BottomSheetModalProvider>
             <StatusBar style="light" />
             <Stack

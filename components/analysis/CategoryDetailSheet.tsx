@@ -158,6 +158,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 20,
+    fontFamily: "DMSans_600SemiBold",
     fontWeight: "600",
     color: FG,
     marginBottom: 4,
@@ -191,6 +192,7 @@ const styles = StyleSheet.create({
   },
   statValue: {
     fontSize: 16,
+    fontFamily: "DMSans_700Bold",
     fontWeight: "700",
     color: FG,
   },
@@ -205,6 +207,7 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 14,
+    fontFamily: "DMSans_600SemiBold",
     fontWeight: "600",
     color: MFG,
     marginBottom: 14,
@@ -232,6 +235,7 @@ const styles = StyleSheet.create({
   },
   recurAmount: {
     fontSize: 13,
+    fontFamily: "DMSans_600SemiBold",
     fontWeight: "600",
     color: FG,
   },

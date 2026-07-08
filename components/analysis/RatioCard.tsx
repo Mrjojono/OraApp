@@ -82,6 +82,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 15,
+    fontFamily: "DMSans_600SemiBold",
     fontWeight: "600",
     color: FG,
   },
@@ -92,10 +93,12 @@ const styles = StyleSheet.create({
   },
   badgeText: {
     fontSize: 11,
+    fontFamily: "DMSans_600SemiBold",
     fontWeight: "600",
   },
   ratio: {
     fontSize: 44,
+    fontFamily: "PlayfairDisplay_700Bold",
     fontWeight: "700",
     letterSpacing: -0.01,
     marginBottom: 4,

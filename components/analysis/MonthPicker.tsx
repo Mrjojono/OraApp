@@ -72,6 +72,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 22,
+    fontFamily: "DMSans_600SemiBold",
     fontWeight: "600",
     color: FG,
   },

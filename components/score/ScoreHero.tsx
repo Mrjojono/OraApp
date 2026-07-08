@@ -63,7 +63,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   badgeText: {
-    fontFamily: "DMSans_500Medium",
+    fontFamily: "DMSans_600SemiBold",
     fontSize: 11,
     fontWeight: "600",
   },
@@ -75,7 +75,7 @@ const styles = StyleSheet.create({
     alignItems: "baseline",
   },
   scoreNum: {
-    fontFamily: "BebasNeue_400Regular",
+    fontFamily: "PlayfairDisplay_700Bold",
     fontSize: 64,
     lineHeight: 64,
   },
@@ -93,7 +93,7 @@ const styles = StyleSheet.create({
     marginLeft: 12,
   },
   trendText: {
-    fontFamily: "DMSans_500Medium",
+    fontFamily: "DMSans_600SemiBold",
     fontSize: 11,
     color: tokens.negative,
     fontWeight: "600",

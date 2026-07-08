@@ -1,15 +1,29 @@
 import { useCallback, useMemo, useRef, useState } from "react";
-import { View, ScrollView, Text, StyleSheet, RefreshControl, Pressable } from "react-native";
+import {
+  View,
+  ScrollView,
+  Text,
+  StyleSheet,
+  RefreshControl,
+  Pressable,
+} from "react-native";
 import { useRouter } from "expo-router";
-import { BottomSheetModal, BottomSheetScrollView, BottomSheetBackdrop } from "@gorhom/bottom-sheet";
+import {
+  BottomSheetModal,
+  BottomSheetScrollView,
+  BottomSheetBackdrop,
+} from "@gorhom/bottom-sheet";
 import type { BottomSheetBackdropProps } from "@gorhom/bottom-sheet";
 import { tokens } from "@/lib/tokens";
+import { useNetworkStatus } from "@/hooks/useNetworkStatus";
+import { OfflineState } from "@/components/ui/OfflineState";
 import ScoreHero from "@/components/score/ScoreHero";
 import ScoreComponentCard from "@/components/score/ScoreComponentCard";
 import ComponentDetailSheet from "@/components/score/ComponentDetailSheet";
 import { useScore } from "@/queries/useScore";
 import { SkeletonCard } from "@/components/ui/Skeleton";
 import { ErrorState } from "@/components/ui/ErrorState";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { COMPONENT_CONFIG } from "@/types/score";
 import type { ScoreComponent } from "@/types/score";
 
@@ -17,7 +31,43 @@ const Score = () => {
   const router = useRouter();
   const [selectedComp, setSelectedComp] = useState<string | null>(null);
   const sheetRef = useRef<BottomSheetModal>(null);
+  const { isConnected } = useNetworkStatus();
   const { data, isLoading, error, refetch, isRefetching } = useScore();
+
+  const openDetail = useCallback((id: string) => {
+    setSelectedComp(id);
+    setTimeout(() => sheetRef.current?.present(), 50);
+  }, []);
+
+  const components = useMemo(() => {
+    if (!data) return [];
+    return Object.entries(data.components).map(([id, comp]) => {
+      const config = COMPONENT_CONFIG[id] ?? { label: id, short: id };
+      const interp = data.interpretations?.[id];
+      return {
+        id,
+        label: config.label,
+        data: comp,
+        level: interp?.level ?? "N/A",
+      };
+    });
+  }, [data]);
+
+  const selectedComponentData = useMemo<
+    { id: string; data: ScoreComponent } | undefined
+  >(() => {
+    if (!selectedComp || !data) return;
+    const comp = data.components[selectedComp];
+    if (!comp) return;
+    return { id: selectedComp, data: comp };
+  }, [selectedComp, data?.components]);
+
+  const selectedInterpretation =
+    selectedComp && data ? data.interpretations?.[selectedComp] : undefined;
+
+  if (!isConnected) {
+    return <OfflineState />;
+  }
 
   if (isLoading) {
     return (
@@ -42,40 +92,17 @@ const Score = () => {
     );
   }
 
-  if (!data) return null;
-
-  const openDetail = useCallback((id: string) => {
-    setSelectedComp(id);
-    setTimeout(() => sheetRef.current?.present(), 50);
-  }, []);
-
-  const components = useMemo(
-    () =>
-      Object.entries(data.components).map(([id, comp]) => {
-        const config = COMPONENT_CONFIG[id] ?? { label: id, short: id };
-        const interp = data.interpretations?.[id];
-        return {
-          id,
-          label: config.label,
-          data: comp,
-          level: interp?.level ?? "N/A",
-        };
-      }),
-    [data],
-  );
-
-  const selectedComponentData = useMemo<
-    { id: string; data: ScoreComponent } | undefined
-  >(() => {
-    if (!selectedComp) return;
-    const comp = data.components[selectedComp];
-    if (!comp) return;
-    return { id: selectedComp, data: comp };
-  }, [selectedComp, data.components]);
-
-  const selectedInterpretation = selectedComp
-    ? data.interpretations?.[selectedComp]
-    : undefined;
+  if (!data) {
+    return (
+      <View style={styles.container}>
+        <EmptyState
+          title="Pas encore de score"
+          description="Votre OraScore sera calculé après quelques mois d'activité bancaire."
+          variant="data"
+        />
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>
@@ -87,7 +114,11 @@ const Score = () => {
           <RefreshControl refreshing={isRefetching} onRefresh={refetch} />
         }
       >
-        <ScoreHero score={data.globalScore} label={data.label} history={data.history} />
+        <ScoreHero
+          score={data.globalScore}
+          label={data.label}
+          history={data.history}
+        />
 
         <View style={styles.sectionLabel}>
           <Text style={styles.sectionTitle}>Composantes du score</Text>
@@ -110,7 +141,10 @@ const Score = () => {
             <Text style={styles.historyTitle}>Évolution (6 derniers mois)</Text>
             <View style={styles.chartRow}>
               {data.history.map((h, i) => {
-                const maxScore = Math.max(...data.history!.map((x) => x.score), 1);
+                const maxScore = Math.max(
+                  ...data.history!.map((x) => x.score),
+                  1,
+                );
                 const heightPct = (h.score / maxScore) * 100;
                 return (
                   <View key={i} style={styles.barCol}>
@@ -139,19 +173,24 @@ const Score = () => {
               })}
             </View>
             <Text style={styles.trendNote}>
-              Baisse de {data.history[0].score - data.history[data.history.length - 1].score} points. Tendance préoccupante.
+              Baisse de{" "}
+              {data.history[0].score -
+                data.history[data.history.length - 1].score}{" "}
+              points. Tendance préoccupante.
             </Text>
           </View>
         )}
 
         <View style={styles.card}>
           <View style={styles.adviceHeader}>
-            <View style={[styles.adviceDot, { backgroundColor: tokens.negative }]} />
+            <View
+              style={[styles.adviceDot, { backgroundColor: tokens.negative }]}
+            />
             <Text style={styles.adviceTitle}>Situation critique</Text>
           </View>
           <Text style={styles.adviceMsg}>
-            Votre score est très bas (29/100). Contactez votre conseiller bancaire
-            pour un accompagnement personnalisé.
+            Votre score est très bas (29/100). Contactez votre conseiller
+            bancaire pour un accompagnement personnalisé.
           </Text>
           <Pressable onPress={() => router.push("/conseils")}>
             <Text style={styles.adviceCta}>Voir les recommandations →</Text>

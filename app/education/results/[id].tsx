@@ -29,29 +29,6 @@ export default function Results() {
 
   const { data: path, isLoading, error, refetch } = useEducationPath(pathId);
 
-  if (isLoading) {
-    return (
-      <View style={[styles.container, { paddingTop: insets.top }]}>
-        <BackLink onPress={() => router.back()} />
-        <View style={styles.scroll}>
-          <View style={styles.scrollContent}>
-            <SkeletonCard />
-            <SkeletonCard />
-          </View>
-        </View>
-      </View>
-    );
-  }
-
-  if (error) {
-    return (
-      <View style={[styles.container, { paddingTop: insets.top }]}>
-        <BackLink onPress={() => router.back()} />
-        <ErrorState onRetry={refetch} />
-      </View>
-    );
-  }
-
   const lesson = path?.lessons.find((l) => l.id === lessonId) ?? null;
   const quiz = lesson?.quiz ?? null;
   const lessonTitle = lesson?.title ?? "";
@@ -88,7 +65,28 @@ export default function Results() {
     ]).start();
   }, []);
 
-  // TODO: persister le statut "completed" via API quand le backend sera prêt
+  if (isLoading) {
+    return (
+      <View style={[styles.container, { paddingTop: insets.top }]}>
+        <BackLink onPress={() => router.back()} />
+        <View style={styles.scroll}>
+          <View style={styles.scrollContent}>
+            <SkeletonCard />
+            <SkeletonCard />
+          </View>
+        </View>
+      </View>
+    );
+  }
+
+  if (error) {
+    return (
+      <View style={[styles.container, { paddingTop: insets.top }]}>
+        <BackLink onPress={() => router.back()} />
+        <ErrorState onRetry={refetch} />
+      </View>
+    );
+  }
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>

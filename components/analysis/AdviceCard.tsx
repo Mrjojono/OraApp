@@ -57,6 +57,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 13,
+    fontFamily: "DMSans_600SemiBold",
     fontWeight: "600",
     color: tokens.onSurface,
   },
@@ -68,6 +69,7 @@ const styles = StyleSheet.create({
   },
   cta: {
     fontSize: 11,
+    fontFamily: "DMSans_600SemiBold",
     fontWeight: "600",
     color: tokens.accent,
   },

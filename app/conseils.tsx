@@ -155,7 +155,7 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
   },
   totalValue: {
-    fontFamily: "BebasNeue_400Regular",
+    fontFamily: "PlayfairDisplay_700Bold",
     fontSize: 48,
     color: P,
     marginTop: 2,

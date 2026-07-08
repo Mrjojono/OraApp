@@ -137,6 +137,7 @@ const styles = StyleSheet.create({
   },
   amount: {
     fontSize: 36,
+    fontFamily: "PlayfairDisplay_700Bold",
     fontWeight: "700",
     color: FG,
     letterSpacing: -0.01,
@@ -200,6 +201,7 @@ const styles = StyleSheet.create({
   },
   monthLabel: {
     fontSize: 14,
+    fontFamily: "DMSans_600SemiBold",
     fontWeight: "600",
     color: FG,
     textAlign: "center",

@@ -16,9 +16,12 @@ import {
 } from "@gorhom/bottom-sheet";
 import type { BottomSheetBackdropProps } from "@gorhom/bottom-sheet";
 import { tokens } from "@/lib/tokens";
+import { useNetworkStatus } from "@/hooks/useNetworkStatus";
+import { OfflineState } from "@/components/ui/OfflineState";
 import { useAnalysis } from "@/queries/useAnalysis";
 import { SkeletonCard } from "@/components/ui/Skeleton";
 import { ErrorState } from "@/components/ui/ErrorState";
+import { EmptyState } from "@/components/ui/EmptyState";
 import RevenueVariationChart from "@/components/RevenueVariationChart";
 import type { ExpenseCategory } from "@/types/expense";
 
@@ -44,10 +47,12 @@ const MONTHS = [
 const MONTH_SNAP = ["40%"];
 
 const Analysis = () => {
+  const { isConnected } = useNetworkStatus();
   const router = useRouter();
   const [monthIndex, setMonthIndex] = useState(5);
   const monthKey = MONTHS[monthIndex].key;
-  const { data, isLoading, error, refetch, isRefetching } = useAnalysis(monthKey);
+  const { data, isLoading, error, refetch, isRefetching } =
+    useAnalysis(monthKey);
   const isFirst = monthIndex === 0;
   const isLast = monthIndex === MONTHS.length - 1;
 
@@ -96,10 +101,30 @@ const Analysis = () => {
     setMonthIndex((i) => Math.min(MONTHS.length - 1, i + 1));
   }, []);
 
+  const selectedCategoryRecurring = useMemo(
+    () => {
+      if (!selectedCategory || !data) return [];
+      return data.recurring.filter((r) => r.category === selectedCategory.category);
+    },
+    [selectedCategory, data],
+  );
+
+  const recurringTotal = data?.recurring.reduce(
+    (s, r) => s + r.averageAmount,
+    0,
+  ) ?? 0;
+
+  if (!isConnected) {
+    return <OfflineState />;
+  }
+
   if (isLoading) {
     return (
       <View style={styles.container}>
-        <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={styles.scrollContent}
+        >
           <SkeletonCard />
           <SkeletonCard />
           <SkeletonCard />
@@ -119,18 +144,17 @@ const Analysis = () => {
     );
   }
 
-  const selectedCategoryRecurring = useMemo(
-    () =>
-      selectedCategory && data
-        ? data.recurring.filter((r) => r.category === selectedCategory.category)
-        : [],
-    [selectedCategory, data],
-  );
-
-  const recurringTotal = data!.recurring.reduce(
-    (s, r) => s + r.averageAmount,
-    0,
-  );
+  if (!data) {
+    return (
+      <View style={styles.container}>
+        <EmptyState
+          title="Aucune donnée ce mois"
+          description="Les données d'analyse apparaîtront ici une fois vos transactions synchronisées."
+          variant="data"
+        />
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>
@@ -375,6 +399,7 @@ const styles = StyleSheet.create({
   },
   monthSheetTitle: {
     fontSize: 17,
+    fontFamily: "DMSans_600SemiBold",
     fontWeight: "600",
     color: tokens.onSurface,
     marginBottom: 12,
@@ -397,6 +422,7 @@ const styles = StyleSheet.create({
   },
   monthRowLabelActive: {
     color: tokens.accent,
+    fontFamily: "DMSans_600SemiBold",
     fontWeight: "600",
   },
   monthDot: {

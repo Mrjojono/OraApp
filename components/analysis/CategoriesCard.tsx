@@ -96,6 +96,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 15,
+    fontFamily: "DMSans_600SemiBold",
     fontWeight: "600",
     color: FG,
   },
@@ -152,6 +153,7 @@ const styles = StyleSheet.create({
   },
   seeAllText: {
     fontSize: 13,
+    fontFamily: "DMSans_600SemiBold",
     fontWeight: "600",
     color: P,
   },

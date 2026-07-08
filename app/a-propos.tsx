@@ -62,7 +62,7 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
   },
   appName: {
-    fontFamily: "BebasNeue_400Regular",
+    fontFamily: "PlayfairDisplay_700Bold",
     fontSize: 44,
     color: P,
     letterSpacing: 2,

@@ -3,6 +3,8 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BookOpen, Clock } from "lucide-react-native";
 import { tokens } from "@/lib/tokens";
+import { useNetworkStatus } from "@/hooks/useNetworkStatus";
+import { OfflineState } from "@/components/ui/OfflineState";
 import { useEducationPath } from "@/queries/useEducation";
 import { SkeletonCard } from "@/components/ui/Skeleton";
 import { ErrorState } from "@/components/ui/ErrorState";
@@ -14,7 +16,12 @@ export default function PathDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { isConnected } = useNetworkStatus();
   const { data: path, isLoading, error, refetch } = useEducationPath(id!);
+
+  if (!isConnected) {
+    return <OfflineState />;
+  }
 
   if (isLoading) {
     return (

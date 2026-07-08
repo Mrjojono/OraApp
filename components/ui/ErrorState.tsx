@@ -1,6 +1,5 @@
 import { View, Text, Pressable } from "react-native";
-import { AlertCircle } from "lucide-react-native";
-import { cn } from "@/lib/utils";
+import { ErrorIllus } from "@/assets/illustrations";
 
 interface ErrorStateProps {
   title?: string;
@@ -15,13 +14,13 @@ export function ErrorState({
 }: ErrorStateProps) {
   return (
     <View className="flex-1 items-center justify-center px-8 py-20">
-      <View className="bg-error-container rounded-full p-4 mb-4">
-        <AlertCircle size={28} color="#FF453A" />
+      <View className="mb-6 opacity-80">
+        <ErrorIllus size={160} />
       </View>
       <Text className="text-foreground text-lg font-semibold text-center mb-1">
         {title}
       </Text>
-      <Text className="text-muted-foreground text-sm text-center leading-5 mb-6">
+      <Text className="text-muted-foreground text-sm text-center leading-5 mb-6 max-w-xs">
         {message}
       </Text>
       {onRetry && (

@@ -11,6 +11,8 @@ import * as Haptics from "expo-haptics";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { tokens } from "@/lib/tokens";
+import { useNetworkStatus } from "@/hooks/useNetworkStatus";
+import { OfflineState } from "@/components/ui/OfflineState";
 import { useEducationPath } from "@/queries/useEducation";
 import { SkeletonCard } from "@/components/ui/Skeleton";
 import { ErrorState } from "@/components/ui/ErrorState";
@@ -27,54 +29,17 @@ export default function Quiz() {
   const pathId = parts[0];
   const lessonId = parts[1];
 
+  const { isConnected } = useNetworkStatus();
   const { data: path, isLoading, error, refetch } = useEducationPath(pathId);
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState<number[]>([]);
 
-  if (isLoading) {
-    return (
-      <View style={[styles.container, { paddingTop: insets.top }]}>
-        <BackLink onPress={() => router.back()} />
-        <View style={styles.scroll}>
-          <View style={styles.scrollContent}>
-            <SkeletonCard />
-            <SkeletonCard />
-          </View>
-        </View>
-      </View>
-    );
-  }
-
-  if (error) {
-    return (
-      <View style={[styles.container, { paddingTop: insets.top }]}>
-        <BackLink onPress={() => router.back()} />
-        <ErrorState onRetry={refetch} />
-      </View>
-    );
-  }
-
   const lesson = path?.lessons.find((l) => l.id === lessonId) ?? null;
   const quiz = lesson?.quiz ?? null;
   const path_title = path?.title ?? "";
-
-  if (!quiz || quiz.questions.length === 0) {
-    return (
-      <View style={[styles.container, { paddingTop: insets.top }]}>
-        <BackLink onPress={() => router.back()} />
-        <View style={styles.centered}>
-          <Text style={styles.errorText}>Pas de quiz pour cette leçon</Text>
-          <Pressable onPress={() => router.back()}>
-            <Text style={styles.retourLink}>Retour</Text>
-          </Pressable>
-        </View>
-      </View>
-    );
-  }
-
-  const question = quiz.questions[currentIndex];
-  const total = quiz.questions.length;
+  const question = quiz?.questions?.[currentIndex] ?? null;
+  const total = quiz?.questions?.length ?? 0;
   const selectedIndex = answers[currentIndex] ?? -1;
   const isLast = currentIndex === total - 1;
 
@@ -103,10 +68,10 @@ export default function Quiz() {
   const handleNext = useCallback(() => {
     if (isLast) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      const correctCount = quiz.questions.filter(
+      const correctCount = quiz?.questions?.filter(
         (q, i) => answers[i] === q.correctIndex,
-      ).length;
-      const score = Math.round((correctCount / total) * 100);
+      ).length ?? 0;
+      const score = Math.round((correctCount / (total || 1)) * 100);
       router.replace(
         `/education/results/${pathId}_${lessonId}?score=${score}&correct=${correctCount}&total=${total}&answers=${JSON.stringify(answers)}` as any,
       );
@@ -116,7 +81,48 @@ export default function Quiz() {
     }
   }, [isLast, quiz, answers, total, pathId, lessonId, router]);
 
-  const progressPercent = ((currentIndex + 1) / total) * 100;
+  const progressPercent = total > 0 ? ((currentIndex + 1) / total) * 100 : 0;
+
+  if (!isConnected) {
+    return <OfflineState />;
+  }
+
+  if (isLoading) {
+    return (
+      <View style={[styles.container, { paddingTop: insets.top }]}>
+        <BackLink onPress={() => router.back()} />
+        <View style={styles.scroll}>
+          <View style={styles.scrollContent}>
+            <SkeletonCard />
+            <SkeletonCard />
+          </View>
+        </View>
+      </View>
+    );
+  }
+
+  if (error) {
+    return (
+      <View style={[styles.container, { paddingTop: insets.top }]}>
+        <BackLink onPress={() => router.back()} />
+        <ErrorState onRetry={refetch} />
+      </View>
+    );
+  }
+
+  if (!quiz || quiz.questions.length === 0) {
+    return (
+      <View style={[styles.container, { paddingTop: insets.top }]}>
+        <BackLink onPress={() => router.back()} />
+        <View style={styles.centered}>
+          <Text style={styles.errorText}>Pas de quiz pour cette leçon</Text>
+          <Pressable onPress={() => router.back()}>
+            <Text style={styles.retourLink}>Retour</Text>
+          </Pressable>
+        </View>
+      </View>
+    );
+  }
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>

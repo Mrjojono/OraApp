@@ -3,6 +3,8 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PlayCircle, Clock, ArrowRight } from "lucide-react-native";
 import { tokens } from "@/lib/tokens";
+import { useNetworkStatus } from "@/hooks/useNetworkStatus";
+import { OfflineState } from "@/components/ui/OfflineState";
 import { useEducationPath } from "@/queries/useEducation";
 import { SkeletonCard } from "@/components/ui/Skeleton";
 import { ErrorState } from "@/components/ui/ErrorState";
@@ -26,7 +28,12 @@ export default function Lesson() {
   const pathId = parts[0];
   const lessonId = parts[1];
 
+  const { isConnected } = useNetworkStatus();
   const { data: path, isLoading, error, refetch } = useEducationPath(pathId);
+
+  if (!isConnected) {
+    return <OfflineState />;
+  }
 
   if (isLoading) {
     return (
