@@ -10,11 +10,11 @@ import ProfileSettings from "@/components/profile/ProfileSettings";
 import ProfileLogout from "@/components/profile/ProfileLogout";
 
 export default function Profile() {
-  const { isConnected } = useNetworkStatus();
+  const { isConnected, connectionStatus, recheck } = useNetworkStatus();
   const [refreshing, setRefreshing] = useState(false);
 
   if (!isConnected) {
-    return <OfflineState />;
+    return <OfflineState variant={connectionStatus} onRetry={recheck} />;
   }
 
   const onRefresh = useCallback(() => {

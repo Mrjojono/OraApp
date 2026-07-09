@@ -55,10 +55,7 @@ const PasswordScreen = () => {
   }, [forgotTimer]);
 
   const handleForgotPassword = () => {
-    if (!canResend) return;
-    setCanResend(false);
-    setForgotTimer(60);
-    setTimeout(() => setCanResend(true), 60000);
+    router.push("/(auth)/forgot-password");
   };
 
   const formatTime = (s: number) => {

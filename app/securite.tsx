@@ -1,202 +1,116 @@
-import { useState } from "react";
-import {
-  View,
-  ScrollView,
-  Text,
-  TextInput,
-  StyleSheet,
-  Pressable,
-  KeyboardAvoidingView,
-  Platform,
-} from "react-native";
-import { Lock, Eye, EyeOff, ShieldCheck } from "lucide-react-native";
+import { View, Text, Pressable, StyleSheet } from "react-native";
+import { ScanFace, Lock, ShieldCheck, ChevronRight } from "lucide-react-native";
+import { useRouter } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { tokens } from "@/lib/tokens";
-import PageHeader from "@/components/PageHeader";
-import { showAlert } from "@/components/ui/CustomAlert";
-
-const FG = tokens.onSurface;
-const MFG = tokens.onSurfaceVariant;
-const P = tokens.accent;
+import { BackLink } from "@/components/ui/back-button";
 
 export default function SecuritePage() {
-  const [currentPassword, setCurrentPassword] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [showCurrent, setShowCurrent] = useState(false);
-  const [showNew, setShowNew] = useState(false);
-
-  const handleSubmit = async () => {
-    if (!currentPassword || !newPassword || !confirmPassword) {
-      await showAlert({
-        title: "Champs requis",
-        message: "Veuillez remplir tous les champs.",
-        buttons: [{ text: "OK" }],
-      });
-      return;
-    }
-    if (newPassword.length < 8) {
-      await showAlert({
-        title: "Mot de passe trop court",
-        message: "Le mot de passe doit contenir au moins 8 caractères.",
-        buttons: [{ text: "OK" }],
-      });
-      return;
-    }
-    if (newPassword !== confirmPassword) {
-      await showAlert({
-        title: "Mots de passe différents",
-        message: "La confirmation ne correspond pas au nouveau mot de passe.",
-        buttons: [{ text: "OK" }],
-      });
-      return;
-    }
-    await showAlert({
-      title: "Mot de passe modifié",
-      message: "Votre mot de passe a été mis à jour avec succès.",
-      buttons: [{ text: "OK" }],
-    });
-    setCurrentPassword("");
-    setNewPassword("");
-    setConfirmPassword("");
-  };
+  const insets = useSafeAreaInsets();
+  const router = useRouter();
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1 }}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-    >
-      <View style={styles.container}>
-        <PageHeader title="Sécurité" subtitle="Gérez votre mot de passe" />
-        <ScrollView
-          style={styles.scroll}
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-        >
-          <View style={styles.infoCard}>
-            <ShieldCheck size={20} color={P} />
-            <Text style={styles.infoText}>
-              Utilisez un mot de passe fort, différent de vos autres comptes, et ne le partagez jamais.
-            </Text>
-          </View>
-
-          <View style={styles.formSection}>
-            <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>Mot de passe actuel</Text>
-              <View style={styles.inputRow}>
-                <TextInput
-                  style={styles.input}
-                  placeholder="••••••••"
-                  placeholderTextColor={MFG}
-                  secureTextEntry={!showCurrent}
-                  value={currentPassword}
-                  onChangeText={setCurrentPassword}
-                />
-                <Pressable onPress={() => setShowCurrent(!showCurrent)} style={styles.eyeBtn}>
-                  {showCurrent ? <EyeOff size={18} color={MFG} /> : <Eye size={18} color={MFG} />}
-                </Pressable>
-              </View>
-            </View>
-
-            <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>Nouveau mot de passe</Text>
-              <View style={styles.inputRow}>
-                <TextInput
-                  style={styles.input}
-                  placeholder="8 caractères minimum"
-                  placeholderTextColor={MFG}
-                  secureTextEntry={!showNew}
-                  value={newPassword}
-                  onChangeText={setNewPassword}
-                />
-                <Pressable onPress={() => setShowNew(!showNew)} style={styles.eyeBtn}>
-                  {showNew ? <EyeOff size={18} color={MFG} /> : <Eye size={18} color={MFG} />}
-                </Pressable>
-              </View>
-            </View>
-
-            <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>Confirmer le mot de passe</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="Retaper le nouveau mot de passe"
-                placeholderTextColor={MFG}
-                secureTextEntry
-                value={confirmPassword}
-                onChangeText={setConfirmPassword}
-              />
-            </View>
-
-            <Pressable style={styles.submitBtn} onPress={handleSubmit}>
-              <Lock size={16} color="#FFF" />
-              <Text style={styles.submitText}>Mettre à jour</Text>
-            </Pressable>
-          </View>
-        </ScrollView>
+    <View style={[styles.screen, { paddingTop: insets.top }]}>
+      <View style={styles.header}>
+        <BackLink onPress={() => router.back()} />
+        <Text style={styles.title}>Sécurité</Text>
+        <View style={{ width: 60 }} />
       </View>
-    </KeyboardAvoidingView>
+
+      <View style={styles.content}>
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Mot de passe</Text>
+          <Pressable
+            onPress={() => router.push("/change-password" as any)}
+            style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+          >
+            <Lock size={18} color={tokens.onSurfaceVariant} />
+            <Text style={styles.label}>Modifier le mot de passe</Text>
+            <ChevronRight size={16} color={tokens.muted} style={styles.arrow} />
+          </Pressable>
+        </View>
+
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Authentification</Text>
+
+          <Pressable
+            onPress={() => router.push("/auth-methods" as any)}
+            style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+          >
+            <ScanFace size={18} color={tokens.accent} />
+            <Text style={styles.label}>Méthode de verrouillage</Text>
+            <ChevronRight size={16} color={tokens.muted} style={styles.arrow} />
+          </Pressable>
+
+          <Pressable
+            onPress={() => router.push("/mfa-setup" as any)}
+            style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+          >
+            <ShieldCheck size={18} color={tokens.accent} />
+            <Text style={styles.label}>Double authentification (MFA)</Text>
+            <ChevronRight size={16} color={tokens.muted} style={styles.arrow} />
+          </Pressable>
+        </View>
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: tokens.background },
-  scroll: { flex: 1, paddingHorizontal: 16 },
-  scrollContent: { paddingBottom: 120, gap: 20, paddingTop: 16 },
-  infoCard: {
-    flexDirection: "row",
-    gap: 12,
-    backgroundColor: tokens.accent + "12",
-    borderRadius: 14,
-    padding: 16,
-    alignItems: "center",
-  },
-  infoText: {
+  screen: {
     flex: 1,
-    fontFamily: "DMSans_400Regular",
-    fontSize: 12,
-    color: MFG,
-    lineHeight: 18,
+    backgroundColor: tokens.background,
   },
-  formSection: { gap: 16 },
-  inputGroup: { gap: 6 },
-  inputLabel: {
-    fontFamily: "DMSans_500Medium",
-    fontSize: 12,
-    color: MFG,
-  },
-  inputRow: { position: "relative" },
-  input: {
-    backgroundColor: tokens.surface,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: tokens.outline,
-    padding: 14,
-    fontFamily: "DMSans_400Regular",
-    fontSize: 14,
-    color: FG,
-    paddingRight: 44,
-  },
-  eyeBtn: {
-    position: "absolute",
-    right: 12,
-    top: 0,
-    bottom: 0,
-    justifyContent: "center",
-    padding: 4,
-  },
-  submitBtn: {
+  header: {
     flexDirection: "row",
-    backgroundColor: P,
-    borderRadius: 10,
-    height: 48,
     alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    marginTop: 4,
+    justifyContent: "space-between",
+    paddingRight: 16,
+    paddingBottom: 4,
   },
-  submitText: {
+  title: {
+    fontSize: 17,
     fontFamily: "DMSans_600SemiBold",
+    color: tokens.onSurface,
+  },
+  content: {
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    gap: 12,
+  },
+  card: {
+    backgroundColor: tokens.surface,
+    borderRadius: 12,
+    paddingVertical: 4,
+  },
+  cardTitle: {
+    fontSize: 13,
+    fontFamily: "DMSans_500Medium",
+    color: tokens.onSurfaceVariant,
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: 4,
+  },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+  },
+  rowPressed: {
+    backgroundColor: tokens.accentContainer,
+    borderRadius: 8,
+  },
+  label: {
     fontSize: 15,
-    color: "#FFFFFF",
+    fontFamily: "DMSans_500Medium",
+    color: tokens.onSurface,
+    flex: 1,
+  },
+  arrow: {
+    marginLeft: "auto",
   },
 });

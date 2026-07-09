@@ -15,6 +15,7 @@ import { ErrorState } from "@/components/ui/ErrorState";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { RecoCard } from "@/components/education/RecoCard";
 import { PathCard } from "@/components/education/PathCard";
+import { EligibilityPromoCard } from "@/components/education/EligibilityPromoCard";
 
 const mockRecos = [
   {
@@ -34,12 +35,12 @@ const mockRecos = [
 ];
 
 export default function Education() {
-  const { isConnected } = useNetworkStatus();
+  const { isConnected, connectionStatus, recheck } = useNetworkStatus();
   const router = useRouter();
   const { data: paths, isLoading, error, refetch, isRefetching } = useEducationPaths();
 
   if (!isConnected) {
-    return <OfflineState />;
+    return <OfflineState variant={connectionStatus} onRetry={recheck} />;
   }
 
   if (isLoading) {
@@ -119,6 +120,10 @@ export default function Education() {
               onPress={() => router.push(`/education/path/${path.id}` as any)}
             />
           ))}
+        </View>
+
+        <View style={styles.section}>
+          <EligibilityPromoCard onPress={() => router.push("/products")} />
         </View>
       </ScrollView>
     </View>

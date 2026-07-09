@@ -16,11 +16,11 @@ export default function PathDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { isConnected } = useNetworkStatus();
+  const { isConnected, connectionStatus, recheck } = useNetworkStatus();
   const { data: path, isLoading, error, refetch } = useEducationPath(id!);
 
   if (!isConnected) {
-    return <OfflineState />;
+    return <OfflineState variant={connectionStatus} onRetry={recheck} />;
   }
 
   if (isLoading) {

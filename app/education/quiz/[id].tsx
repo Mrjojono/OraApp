@@ -29,7 +29,7 @@ export default function Quiz() {
   const pathId = parts[0];
   const lessonId = parts[1];
 
-  const { isConnected } = useNetworkStatus();
+  const { isConnected, connectionStatus, recheck } = useNetworkStatus();
   const { data: path, isLoading, error, refetch } = useEducationPath(pathId);
 
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -84,7 +84,7 @@ export default function Quiz() {
   const progressPercent = total > 0 ? ((currentIndex + 1) / total) * 100 : 0;
 
   if (!isConnected) {
-    return <OfflineState />;
+    return <OfflineState variant={connectionStatus} onRetry={recheck} />;
   }
 
   if (isLoading) {

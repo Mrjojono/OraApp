@@ -28,11 +28,11 @@ export default function Lesson() {
   const pathId = parts[0];
   const lessonId = parts[1];
 
-  const { isConnected } = useNetworkStatus();
+  const { isConnected, connectionStatus, recheck } = useNetworkStatus();
   const { data: path, isLoading, error, refetch } = useEducationPath(pathId);
 
   if (!isConnected) {
-    return <OfflineState />;
+    return <OfflineState variant={connectionStatus} onRetry={recheck} />;
   }
 
   if (isLoading) {

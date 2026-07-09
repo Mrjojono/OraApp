@@ -22,7 +22,7 @@ import { useAnalysis } from "@/queries/useAnalysis";
 import { SkeletonCard } from "@/components/ui/Skeleton";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { EmptyState } from "@/components/ui/EmptyState";
-import RevenueVariationChart from "@/components/RevenueVariationChart";
+import ImmersiveChart from "@/components/ImmersiveChart";
 import type { ExpenseCategory } from "@/types/expense";
 
 import SumCard from "@/components/analysis/SumCard";
@@ -47,7 +47,7 @@ const MONTHS = [
 const MONTH_SNAP = ["40%"];
 
 const Analysis = () => {
-  const { isConnected } = useNetworkStatus();
+  const { isConnected, connectionStatus, recheck } = useNetworkStatus();
   const router = useRouter();
   const [monthIndex, setMonthIndex] = useState(5);
   const monthKey = MONTHS[monthIndex].key;
@@ -115,7 +115,7 @@ const Analysis = () => {
   ) ?? 0;
 
   if (!isConnected) {
-    return <OfflineState />;
+    return <OfflineState variant={connectionStatus} onRetry={recheck} />;
   }
 
   if (isLoading) {
@@ -216,14 +216,10 @@ const Analysis = () => {
           />
         )}
 
-        <RevenueVariationChart
+        <ImmersiveChart
           monthlyRevenues={data!.revenueVariation.monthlyRevenues}
-          averageVariationPercent={
-            data!.revenueVariation.averageVariationPercent
-          }
-          trend={data!.revenueVariation.trend}
-          volatilityScore={data!.revenueVariation.volatilityScore}
-          coefficientOfVariation={data!.revenueVariation.coefficientOfVariation}
+          expenseRatio={data!.ratio.ratio}
+          currentRevenue={data!.ratio.revenueAmount}
         />
       </ScrollView>
 

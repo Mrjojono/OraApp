@@ -9,7 +9,7 @@ import {
 } from "react-native";
 import React, { useState, useEffect } from "react";
 import Animated from "react-native-reanimated";
-import { useRouter } from "expo-router";
+import { useRouter, useLocalSearchParams } from "expo-router";
 import { useAnimation } from "@/hooks/useAnimation";
 import { tokens } from "@/lib/tokens";
 import OTPTextInput from "react-native-otp-textinput";
@@ -17,8 +17,15 @@ import OTPTextInput from "react-native-otp-textinput";
 const OTPScreen = () => {
   const [timer, setTimer] = useState(300);
   const [canResend, setCanResend] = useState(false);
+  const [code, setCode] = useState("");
   const router = useRouter();
   const { entrance, pressScale } = useAnimation();
+  const { mode, contact } = useLocalSearchParams();
+
+  const isReset = mode === "reset";
+  const displayContact = contact
+    ? String(contact).replace(/^(.)(.*)(@.*)$/, "$1****$3")
+    : "+228 ********* 05";
 
   useEffect(() => {
     if (timer <= 0) {
@@ -39,7 +46,16 @@ const OTPScreen = () => {
     if (!canResend) return;
     setTimer(300);
     setCanResend(false);
-    //logique d'envoie de code
+  };
+
+  const handleContinue = () => {
+    if (isReset) {
+      router.push(
+        `/(auth)/reset-password?contact=${encodeURIComponent(String(contact ?? ""))}`,
+      );
+    } else {
+      router.push("/(auth)/password?from=register");
+    }
   };
 
   return (
@@ -64,7 +80,7 @@ const OTPScreen = () => {
             entering={entrance.slideUp.delay(250)}
             className="text-sm text-muted-foreground mt-4"
           >
-            Un code de vérification a été envoyé au +228 ********* 05.
+            Un code de vérification a été envoyé à {displayContact}.
           </Animated.Text>
 
           <Animated.View
@@ -84,7 +100,7 @@ const OTPScreen = () => {
                 borderRadius: 8,
                 borderWidth: 1,
               }}
-              handleTextChange={(code) => console.log(code)}
+              handleTextChange={setCode}
             />
           </Animated.View>
 
@@ -115,7 +131,7 @@ const OTPScreen = () => {
             <TouchableOpacity
               onPressIn={pressScale.onPressIn}
               onPressOut={pressScale.onPressOut}
-              onPress={() => router.push("/(auth)/password?from=register")}
+              onPress={handleContinue}
               style={styles.button}
             >
               <Animated.View style={pressScale.style}>

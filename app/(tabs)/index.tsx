@@ -199,14 +199,14 @@ const Index = () => {
     setRefreshing(false);
   }, []);
 
-  const { isConnected } = useNetworkStatus();
+  const { isConnected, connectionStatus, recheck } = useNetworkStatus();
 
   const openBudgetSheet = useCallback(() => {
     budgetSheetRef.current?.present();
   }, []);
 
   if (!isConnected) {
-    return <OfflineState />;
+    return <OfflineState variant={connectionStatus} onRetry={recheck} />;
   }
 
   const onQuickAction = useCallback(

@@ -1,23 +1,24 @@
-import { useState, useEffect, useRef } from "react";
+import { useCallback } from "react";
+import { create } from "zustand";
 import { api } from "@/services/api";
 
 const PING_INTERVAL = 30_000;
 const PING_TIMEOUT = 5_000;
 
+export type ConnectionStatus = "connected" | "no-network" | "server-down";
+
 interface NetworkStatus {
   isConnected: boolean;
+  connectionStatus: ConnectionStatus;
+  isChecking: boolean;
+  recheck: () => Promise<void>;
 }
 
-function createNetInfo() {
-  try {
-    const NetInfo = require("@react-native-community/netinfo");
-    return { available: true, NetInfo };
-  } catch {
-    return { available: false, NetInfo: null };
-  }
-}
+let netInfoModule: any = null;
 
-const { available, NetInfo } = createNetInfo();
+try {
+  netInfoModule = require("@react-native-community/netinfo");
+} catch {}
 
 async function checkBackend(): Promise<boolean> {
   if (!api.defaults.baseURL) return true;
@@ -29,36 +30,73 @@ async function checkBackend(): Promise<boolean> {
   }
 }
 
+interface NetworkStore {
+  deviceOnline: boolean;
+  backendOnline: boolean;
+  isChecking: boolean;
+}
+
+const useNetworkStore = create<NetworkStore>(() => ({
+  deviceOnline: true,
+  backendOnline: true,
+  isChecking: false,
+}));
+
+let netInitDone = false;
+
+export function initNetworkMonitoring() {
+  if (netInitDone) return;
+  netInitDone = true;
+
+  if (netInfoModule) {
+    netInfoModule.addEventListener(
+      (state: { isConnected: boolean | null }) => {
+        useNetworkStore.setState({ deviceOnline: state.isConnected ?? true });
+      },
+    );
+  }
+
+  const ping = async () => {
+    const ok = await checkBackend();
+    useNetworkStore.setState({ backendOnline: ok });
+  };
+  ping();
+  setInterval(ping, PING_INTERVAL);
+}
+
 export function useNetworkStatus(): NetworkStatus {
-  const [deviceOnline, setDeviceOnline] = useState(true);
-  const [backendOnline, setBackendOnline] = useState(true);
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-
-  useEffect(() => {
-    if (!available || !NetInfo) return;
-
-    const unsubscribe = NetInfo.addEventListener((state: { isConnected: boolean | null }) => {
-      setDeviceOnline(state.isConnected ?? true);
-    });
-
-    return () => unsubscribe();
-  }, []);
-
-  useEffect(() => {
-    const ping = async () => {
-      const ok = await checkBackend();
-      setBackendOnline(ok);
-    };
-
-    ping();
-    intervalRef.current = setInterval(ping, PING_INTERVAL);
-
-    return () => {
-      if (intervalRef.current) clearInterval(intervalRef.current);
-    };
-  }, []);
+  const deviceOnline = useNetworkStore((s) => s.deviceOnline);
+  const backendOnline = useNetworkStore((s) => s.backendOnline);
+  const isChecking = useNetworkStore((s) => s.isChecking);
 
   const isConnected = deviceOnline && backendOnline;
+  const connectionStatus: ConnectionStatus = !deviceOnline
+    ? "no-network"
+    : !backendOnline
+      ? "server-down"
+      : "connected";
 
-  return { isConnected };
+  const recheck = useCallback(async () => {
+    useNetworkStore.setState({ isChecking: true });
+    await Promise.resolve();
+
+    let deviceOk = true;
+    if (netInfoModule) {
+      try {
+        const state = await netInfoModule.fetch();
+        deviceOk = state.isConnected ?? true;
+      } catch {
+        deviceOk = true;
+      }
+    }
+
+    const backendOk = deviceOk ? await checkBackend() : false;
+    useNetworkStore.setState({
+      deviceOnline: deviceOk,
+      backendOnline: backendOk,
+      isChecking: false,
+    });
+  }, []);
+
+  return { isConnected, connectionStatus, isChecking, recheck };
 }

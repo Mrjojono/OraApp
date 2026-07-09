@@ -31,6 +31,8 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
 import CustomAlert from "@/components/ui/CustomAlert";
 import { OfflineBanner } from "@/components/ui/OfflineBanner";
+import { BiometricGate } from "@/components/ui/BiometricGate";
+import { initNetworkMonitoring } from "@/hooks/useNetworkStatus";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -74,6 +76,8 @@ export default function RootLayout() {
   }, [loaded]);
 
   useEffect(() => {
+    initNetworkMonitoring();
+
     Notifications.getLastNotificationResponseAsync().then((response) => {
       if (!response) return;
       const link = response.notification.request.content.data?.link;
@@ -93,6 +97,7 @@ export default function RootLayout() {
       <AuthProvider>
         <GestureHandlerRootView style={{ flex: 1, backgroundColor: "#0D0D0D" }}>
           <OfflineBanner />
+          <BiometricGate />
           <BottomSheetModalProvider>
             <StatusBar style="light" />
             <Stack

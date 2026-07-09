@@ -31,7 +31,7 @@ const Score = () => {
   const router = useRouter();
   const [selectedComp, setSelectedComp] = useState<string | null>(null);
   const sheetRef = useRef<BottomSheetModal>(null);
-  const { isConnected } = useNetworkStatus();
+  const { isConnected, connectionStatus, recheck } = useNetworkStatus();
   const { data, isLoading, error, refetch, isRefetching } = useScore();
 
   const openDetail = useCallback((id: string) => {
@@ -66,7 +66,7 @@ const Score = () => {
     selectedComp && data ? data.interpretations?.[selectedComp] : undefined;
 
   if (!isConnected) {
-    return <OfflineState />;
+    return <OfflineState variant={connectionStatus} onRetry={recheck} />;
   }
 
   if (isLoading) {
