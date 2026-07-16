@@ -29,11 +29,11 @@ const faqs = [
   },
   {
     q: "Comment contacter mon agence ?",
-    a: "Appelez le 22 20 30 40 ou rendez-vous dans votre agence Orabank la plus proche.",
+    a: "Appelez le " + (process.env.EXPO_PUBLIC_SUPPORT_PHONE || "22 20 30 40") + " ou rendez-vous dans votre agence Orabank la plus proche.",
   },
   {
     q: "Comment supprimer mon compte ?",
-    a: "Contactez directement votre agence Orabank ou le service client au 22 20 30 40.",
+    a: "Contactez directement votre agence Orabank ou le service client au " + (process.env.EXPO_PUBLIC_SUPPORT_PHONE || "22 20 30 40") + ".",
   },
 ];
 
@@ -80,7 +80,7 @@ export default function AidePage() {
               </View>
               <View style={styles.contactTextArea}>
                 <Text style={styles.contactLabel}>Service client</Text>
-                <Text style={styles.contactValue}>22 20 30 40</Text>
+                <Text style={styles.contactValue}>{process.env.EXPO_PUBLIC_SUPPORT_PHONE}</Text>
               </View>
             </View>
             <View style={styles.contactDivider} />
@@ -90,7 +90,7 @@ export default function AidePage() {
               </View>
               <View style={styles.contactTextArea}>
                 <Text style={styles.contactLabel}>Email</Text>
-                <Text style={styles.contactValue}>support@orabank.net</Text>
+                <Text style={styles.contactValue}>{process.env.EXPO_PUBLIC_SUPPORT_EMAIL}</Text>
               </View>
             </View>
           </View>

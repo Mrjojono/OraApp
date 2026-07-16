@@ -8,12 +8,20 @@ import {
 } from "react";
 import { api } from "@/services/api";
 import {
+  login as apiLogin,
+  loginWithMfa as apiLoginWithMfa,
+} from "@/services/auth";
+import type { User } from "@/types/auth";
+import {
   getAccessToken,
   getRefreshToken,
   setTokens,
   clearAuth,
   saveUser,
-  getUser,
+  setMfaToken,
+  getMfaToken,
+  getMfaContact,
+  clearMfaToken,
 } from "@/services/storage";
 import {
   registerForPushNotifications,
@@ -21,25 +29,22 @@ import {
 } from "@/services/push";
 import { notificationSocket } from "@/services/socket";
 import { initSocketToStore } from "@/stores/notificationStore";
+import { useAuthStore } from "@/stores/authStore";
 
-export interface User {
-  id: string;
-  email: string;
-  name?: string;
-  username?: string;
-}
+export type { User };
 
 interface AuthState {
   user: User | null;
   isLoading: boolean;
   isSubmitting: boolean;
   isAuthenticated: boolean;
+  mfaPending: boolean;
+  mfaContact: string | null;
 }
 
 interface AuthContextValue extends AuthState {
   login: (credentials: { contact: string; password: string }) => Promise<void>;
-  register: (data: Record<string, any>) => Promise<void>;
-  verifyOtp: (data: { email: string; otp: string }) => Promise<void>;
+  loginWithMfa: (code: string) => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -51,24 +56,101 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     isLoading: true,
     isSubmitting: false,
     isAuthenticated: false,
+    mfaPending: false,
+    mfaContact: null,
   });
 
   const restoreSession = useCallback(async () => {
     try {
       const token = await getAccessToken();
+      console.log("[Auth] restoreSession — token:", token ? "present" : "null");
       if (!token) {
+        const mfaToken = await getMfaToken();
+        const mfaContact = await getMfaContact();
+        if (mfaToken) {
+          setState({
+            user: null,
+            isLoading: false,
+            isSubmitting: false,
+            isAuthenticated: false,
+            mfaPending: true,
+            mfaContact,
+          });
+          return;
+        }
         setState({
           user: null,
           isLoading: false,
           isSubmitting: false,
           isAuthenticated: false,
+          mfaPending: false,
+          mfaContact: null,
         });
         return;
       }
 
+      // Check if token is expired — if so, try refresh before giving up
+      try {
+        const payload = JSON.parse(atob(token.split(".")[1]));
+        if (payload.exp && payload.exp * 1000 < Date.now()) {
+          const refreshToken = await getRefreshToken();
+          if (!refreshToken) {
+            console.log("[Auth] restoreSession — token expired, no refresh token");
+            await clearAuth();
+            setState({
+              user: null,
+              isLoading: false,
+              isSubmitting: false,
+              isAuthenticated: false,
+              mfaPending: false,
+              mfaContact: null,
+            });
+            return;
+          }
+
+          console.log("[Auth] restoreSession — token expired, attempting refresh");
+          try {
+            const res = await api.post("/auth/refresh", { refreshToken }, { _skipAuth: true } as any);
+            const { accessToken: newAccess, refreshToken: newRefresh } = res.data;
+            await setTokens(newAccess, newRefresh ?? refreshToken);
+            console.log("[Auth] restoreSession — refresh successful");
+            // Continue with new token for /auth/me call below
+            return restoreSession();
+          } catch {
+            console.log("[Auth] restoreSession — refresh failed, clearing");
+            await clearAuth();
+            setState({
+              user: null,
+              isLoading: false,
+              isSubmitting: false,
+              isAuthenticated: false,
+              mfaPending: false,
+              mfaContact: null,
+            });
+            return;
+          }
+        }
+      } catch {
+        // Malformed token — clear it
+        await clearAuth();
+        setState({
+          user: null,
+          isLoading: false,
+          isSubmitting: false,
+          isAuthenticated: false,
+          mfaPending: false,
+          mfaContact: null,
+        });
+        return;
+      }
+
+      console.log("[Auth] restoreSession — calling /auth/me");
       const res = await api.get("/auth/me");
       const user = res.data?.user ?? res.data;
       await saveUser(user);
+      if (user?.bankCustomerId) {
+        useAuthStore.getState().setBankCustomerId(user.bankCustomerId);
+      }
       if (token) {
         notificationSocket.connect(token);
         initSocketToStore();
@@ -78,25 +160,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isLoading: false,
         isSubmitting: false,
         isAuthenticated: true,
+        mfaPending: false,
+        mfaContact: null,
       });
     } catch {
-      const cachedUser = await getUser();
-      if (cachedUser) {
-        setState({
-          user: cachedUser,
-          isLoading: false,
-          isSubmitting: false,
-          isAuthenticated: true,
-        });
-      } else {
-        await clearAuth();
-        setState({
-          user: null,
-          isLoading: false,
-          isSubmitting: false,
-          isAuthenticated: false,
-        });
-      }
+      // API call failed (including after failed token refresh) — don't use cached user
+      await clearAuth();
+      setState({
+        user: null,
+        isLoading: false,
+        isSubmitting: false,
+        isAuthenticated: false,
+        mfaPending: false,
+        mfaContact: null,
+      });
     }
   }, []);
 
@@ -108,11 +185,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (credentials: { contact: string; password: string }) => {
       setState((prev) => ({ ...prev, isSubmitting: true }));
       try {
-        const res = await api.post("/auth/login", credentials);
-        const { accessToken, refreshToken, user } = res.data;
-        console.log("RAW SERVER RESPONSE:", JSON.stringify(res.data, null, 2));
+        const res = await apiLogin(credentials);
+        const { accessToken, refreshToken, user, mfaRequired, mfaToken } = res;
+
+        if (mfaRequired && mfaToken) {
+          await setMfaToken(mfaToken, credentials.contact);
+          setState((prev) => ({
+            ...prev,
+            isSubmitting: false,
+            mfaPending: true,
+            mfaContact: credentials.contact,
+          }));
+          const err = new Error("MFA_REQUIRED") as any;
+          err.mfaRequired = true;
+          err.mfaContact = credentials.contact;
+          throw err;
+        }
+
         await setTokens(accessToken, refreshToken);
         await saveUser(user);
+        if (user?.bankCustomerId) {
+          useAuthStore.getState().setBankCustomerId(user.bankCustomerId);
+        }
         notificationSocket.connect(accessToken);
         initSocketToStore();
         setState({
@@ -120,43 +214,61 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           isLoading: false,
           isSubmitting: false,
           isAuthenticated: true,
+          mfaPending: false,
+          mfaContact: null,
         });
         await registerForPushNotifications();
-      } catch (e) {
+      } catch (e: any) {
+        if (e?.mfaRequired) throw e;
         console.log("Login error:", e);
 
         setState((prev) => ({ ...prev, isSubmitting: false }));
-        throw new Error("Login échoué");
+        const msg =
+          e?.response?.data?.message ||
+          e?.message ||
+          "Login échoué";
+        const err = new Error(Array.isArray(msg) ? msg[0] : String(msg));
+        if (e?.response?.data) (err as any).response = e.response;
+        throw err;
       }
     },
     [],
   );
 
-  const register = useCallback(async (data: Record<string, any>) => {
-    setState((prev) => ({ ...prev, isSubmitting: true }));
-    try {
-      const res = await api.post("/auth/register", data);
-      const { accessToken, refreshToken, user } = res.data;
-      await setTokens(accessToken, refreshToken);
-      await saveUser(user);
-      notificationSocket.connect(accessToken);
-      initSocketToStore();
-      setState({
-        user,
-        isLoading: false,
-        isSubmitting: false,
-        isAuthenticated: true,
-      });
-      await registerForPushNotifications();
-    } catch {
-      setState((prev) => ({ ...prev, isSubmitting: false }));
-      throw new Error("Inscription échouée");
-    }
-  }, []);
+  const loginWithMfa = useCallback(
+    async (code: string) => {
+      const mfaToken = await getMfaToken();
+      if (!mfaToken) {
+        throw new Error("Session MFA expirée. Recommencez la connexion.");
+      }
 
-  const verifyOtp = useCallback(
-    async (data: { email: string; otp: string }) => {
-      await api.post("/auth/verify-otp", data);
+      setState((prev) => ({ ...prev, isSubmitting: true }));
+      try {
+        const res = await apiLoginWithMfa({ mfaToken, code });
+        const { accessToken, refreshToken, user } = res;
+
+        await clearMfaToken();
+        await setTokens(accessToken, refreshToken);
+        await saveUser(user);
+        if (user?.bankCustomerId) {
+          useAuthStore.getState().setBankCustomerId(user.bankCustomerId);
+        }
+        notificationSocket.connect(accessToken);
+        initSocketToStore();
+        setState({
+          user,
+          isLoading: false,
+          isSubmitting: false,
+          isAuthenticated: true,
+          mfaPending: false,
+          mfaContact: null,
+        });
+        await registerForPushNotifications();
+      } catch (e) {
+        console.log("MFA login error:", e);
+        setState((prev) => ({ ...prev, isSubmitting: false }));
+        throw new Error("Code MFA invalide");
+      }
     },
     [],
   );
@@ -165,7 +277,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const refreshToken = await getRefreshToken();
       if (refreshToken) {
-        await api.post("/auth/logout", { refreshToken });
+        await api.post("/auth/logout", { refreshToken }, { _skipAuth: true } as any);
       }
     } catch {
       // ignore errors on logout
@@ -173,17 +285,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     notificationSocket.disconnect();
     unregisterFromPushNotifications();
     await clearAuth();
+    useAuthStore.getState().clearAuth();
     setState({
       user: null,
       isLoading: false,
       isSubmitting: false,
       isAuthenticated: false,
+      mfaPending: false,
+      mfaContact: null,
     });
   }, []);
 
   return (
     <AuthContext.Provider
-      value={{ ...state, login, register, verifyOtp, logout }}
+      value={{ ...state, login, loginWithMfa, logout }}
     >
       {children}
     </AuthContext.Provider>

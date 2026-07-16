@@ -74,7 +74,7 @@ export default function ComponentDetailSheet({
           {interpretation.priorities.length > 0 && (
             <View style={styles.section}>
               <Text style={[styles.sectionTitle, { color: tokens.negative }]}>
-                Priorit\u00E9s
+                Priorités
               </Text>
               {interpretation.priorities.map((p, i) => (
                 <View key={i} style={styles.prioRow}>
@@ -92,6 +92,7 @@ export default function ComponentDetailSheet({
 
 const styles = StyleSheet.create({
   container: {
+    paddingBottom:90,
     gap: 20,
   },
   header: {
@@ -193,9 +194,10 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 13,
     fontFamily: "DMSans_600SemiBold",
-    fontWeight: "600",
+    fontWeight: "700",
     textTransform: "uppercase",
     letterSpacing: 0.5,
+    color: tokens.onSurface,
   },
   message: {
     fontSize: 13,

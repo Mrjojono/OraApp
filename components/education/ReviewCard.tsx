@@ -1,23 +1,17 @@
 import { View, Text, StyleSheet } from "react-native";
 import { Check, X } from "lucide-react-native";
 import { tokens } from "@/lib/tokens";
+import type { QuizPublicQuestion, QuizPublicChoice } from "@/types/education";
+import { getChoiceColors } from "@/components/education/choiceStyles";
 
 interface Props {
-  question: string;
-  options: string[];
-  selectedIndex: number;
-  correctIndex: number;
-  explanation: string;
+  question: QuizPublicQuestion;
+  selectedChoiceId: string | null;
+  correctChoiceId: string | null;
 }
 
-export function ReviewCard({
-  question,
-  options,
-  selectedIndex,
-  correctIndex,
-  explanation,
-}: Props) {
-  const isCorrect = selectedIndex === correctIndex;
+export function ReviewCard({ question, selectedChoiceId, correctChoiceId }: Props) {
+  const isCorrect = selectedChoiceId === correctChoiceId;
 
   return (
     <View style={styles.card}>
@@ -25,7 +19,11 @@ export function ReviewCard({
         <View
           style={[
             styles.iconBox,
-            { backgroundColor: isCorrect ? tokens.accentContainer : "rgba(255,69,58,0.12)" },
+            {
+              backgroundColor: isCorrect
+                ? tokens.accentContainer
+                : "rgba(255,69,58,0.12)",
+            },
           ]}
         >
           {isCorrect ? (
@@ -34,29 +32,30 @@ export function ReviewCard({
             <X size={16} color={tokens.negative} />
           )}
         </View>
-        <Text style={styles.question}>{question}</Text>
+        <Text style={styles.question}>{question.question}</Text>
       </View>
-      {options.map((opt, i) => {
-        const isSelected = i === selectedIndex;
-        const isCorrectOpt = i === correctIndex;
-        let color: string = tokens.onSurfaceVariant;
-        let bg: string = "transparent";
-
-        if (isCorrectOpt) {
-          color = tokens.accent;
-          bg = tokens.accentContainer;
-        } else if (isSelected && !isCorrectOpt) {
-          color = tokens.negative;
-          bg = "rgba(255,69,58,0.12)";
-        }
+      {question.choices.map((choice) => {
+        const isSelected = choice.id === selectedChoiceId;
+        const isCorrectOpt = choice.id === correctChoiceId;
+        const { bg, textColor: color } = getChoiceColors({
+          isSelected,
+          isCorrectChoice: isCorrectOpt,
+          answered: true,
+          isGlobalCorrect: isCorrectOpt,
+        });
 
         return (
-          <View key={i} style={[styles.optionRow, { backgroundColor: bg }]}>
-            <Text style={[styles.optionText, { color }]}>{opt}</Text>
+          <View
+            key={choice.id}
+            style={[styles.optionRow, { backgroundColor: bg }]}
+          >
+            <Text style={[styles.optionText, { color }]}>{choice.text}</Text>
           </View>
         );
       })}
-      <Text style={styles.explanation}>{explanation}</Text>
+      {question.explanation ? (
+        <Text style={styles.explanation}>{question.explanation}</Text>
+      ) : null}
     </View>
   );
 }

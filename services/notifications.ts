@@ -94,3 +94,11 @@ export async function updatePreferences(
   );
   return res.data;
 }
+
+export async function deleteNotification(id: string): Promise<void> {
+  await api.delete(`/notifications/${id}`);
+}
+
+export async function deleteAllNotifications(): Promise<void> {
+  await api.delete("/notifications");
+}

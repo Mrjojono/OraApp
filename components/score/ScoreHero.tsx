@@ -8,8 +8,19 @@ interface Props {
   history?: Array<{ month: string; score: number }>;
 }
 
-export default function ScoreHero({ score, label }: Props) {
+export default function ScoreHero({ score, label, history }: Props) {
   const { level, color } = getGlobalLevel(score);
+
+  const trend = (() => {
+    if (!history || history.length < 2) return null;
+    const sorted = [...history].sort((a, b) => a.month.localeCompare(b.month));
+    const first = sorted[0].score;
+    const last = sorted[sorted.length - 1].score;
+    const diff = last - first;
+    const months = sorted.length;
+    const sign = diff > 0 ? "+" : "";
+    return `${sign}${diff} pts / ${months} mois`;
+  })();
 
   return (
     <View style={styles.card}>
@@ -24,9 +35,11 @@ export default function ScoreHero({ score, label }: Props) {
         <View style={styles.scoreRow}>
           <Text style={[styles.scoreNum, { color }]}>{score}</Text>
           <Text style={styles.scoreDenom}>/100</Text>
-          <View style={styles.trendBadge}>
-            <Text style={styles.trendText}>-9 pts / 6 mois</Text>
-          </View>
+          {trend ? (
+            <View style={styles.trendBadge}>
+              <Text style={styles.trendText}>{trend}</Text>
+            </View>
+          ) : null}
         </View>
       </View>
 

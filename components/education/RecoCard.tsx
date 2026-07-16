@@ -1,15 +1,15 @@
 import { View, Text, Pressable, StyleSheet } from "react-native";
 import { Sparkles, ChevronRight } from "lucide-react-native";
 import { tokens } from "@/lib/tokens";
+import type { Recommendation } from "@/types/education";
 
 interface Props {
-  title: string;
-  reason: string;
+  recommendation: Recommendation;
   highlighted?: boolean;
   onPress: () => void;
 }
 
-export function RecoCard({ title, reason, highlighted, onPress }: Props) {
+export function RecoCard({ recommendation, highlighted, onPress }: Props) {
   return (
     <Pressable
       onPress={onPress}
@@ -19,13 +19,27 @@ export function RecoCard({ title, reason, highlighted, onPress }: Props) {
         pressed && styles.pressed,
       ]}
     >
-      <Sparkles size={20} color={highlighted ? tokens.accent : tokens.onSurfaceVariant} />
+      <Sparkles
+        size={20}
+        color={highlighted ? tokens.accent : tokens.onSurfaceVariant}
+      />
       <View style={styles.content}>
-        <Text style={[styles.title, highlighted && styles.titleHighlighted]}>
-          {title}
+        <Text
+          style={[styles.title, highlighted && styles.titleHighlighted]}
+          numberOfLines={1}
+        >
+          {recommendation.lessonTitle}
         </Text>
-        <Text style={[styles.reason, highlighted && styles.reasonHighlighted]}>
-          {reason}
+        <Text
+          style={[styles.pathTitle]}
+          numberOfLines={1}
+        >
+          {recommendation.pathTitle}
+        </Text>
+        <Text
+          style={[styles.reason, highlighted && styles.reasonHighlighted]}
+        >
+          {recommendation.reason}
         </Text>
       </View>
       <ChevronRight size={16} color={tokens.onSurfaceVariant} />
@@ -58,6 +72,12 @@ const styles = StyleSheet.create({
   },
   titleHighlighted: {
     color: "#FFFFFF",
+  },
+  pathTitle: {
+    fontSize: 10,
+    fontWeight: "500",
+    color: tokens.muted,
+    fontFamily: "DMSans_500Medium",
   },
   reason: {
     fontSize: 11,

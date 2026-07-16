@@ -34,6 +34,9 @@ api.interceptors.request.use(
 
 // Intercepteur réponse : refresh automatique sur 401
 let isRefreshing = false;
+// Once the session is determined dead (no refresh token / refresh failed),
+// stop retrying — prevents an infinite logout loop from background tasks.
+let sessionInvalidated = false;
 let failedQueue: Array<{
   resolve: (token: string) => void;
   reject: (err: any) => void;
@@ -56,6 +59,11 @@ api.interceptors.response.use(
     const originalRequest: any = error.config;
 
     if (error.response?.status === 401 && !originalRequest._skipAuth) {
+      // Session already dead — reject immediately without another refresh attempt.
+      if (sessionInvalidated) {
+        return Promise.reject(error);
+      }
+
       if (isRefreshing) {
         return new Promise((resolve, reject) => {
           failedQueue.push({
@@ -82,17 +90,19 @@ api.interceptors.response.use(
           throw new Error("No refresh token");
         }
 
-        const res = await api.post("/auth/refresh", { refreshToken });
+        const res = await api.post("/auth/refresh", { refreshToken }, { _skipAuth: true } as any);
         const { accessToken, refreshToken: newRefreshToken } = res.data;
 
         console.log("Refresh: token refreshed successfully");
         await setTokens(accessToken, newRefreshToken ?? refreshToken);
+        sessionInvalidated = false;
         processQueue(null, accessToken);
 
         originalRequest.headers.Authorization = `Bearer ${accessToken}`;
         return api(originalRequest);
       } catch (refreshError) {
         console.log("Refresh: failed, logging out", refreshError);
+        sessionInvalidated = true;
         processQueue(refreshError, null);
         const { clearAuth } = await import("@/services/storage");
         await clearAuth();

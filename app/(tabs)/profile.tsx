@@ -8,19 +8,21 @@ import ProfileInfo from "@/components/profile/ProfileInfo";
 import ProfileStats from "@/components/profile/ProfileStats";
 import ProfileSettings from "@/components/profile/ProfileSettings";
 import ProfileLogout from "@/components/profile/ProfileLogout";
+import { useUserStats } from "@/queries/useUserStats";
 
 export default function Profile() {
   const { isConnected, connectionStatus, recheck } = useNetworkStatus();
   const [refreshing, setRefreshing] = useState(false);
-
-  if (!isConnected) {
-    return <OfflineState variant={connectionStatus} onRetry={recheck} />;
-  }
+  const { data: stats } = useUserStats();
 
   const onRefresh = useCallback(() => {
     setRefreshing(true);
     setTimeout(() => setRefreshing(false), 1500);
   }, []);
+
+  if (!isConnected) {
+    return <OfflineState variant={connectionStatus} onRetry={recheck} />;
+  }
 
   return (
     <ScrollView
@@ -33,7 +35,12 @@ export default function Profile() {
     >
       <ProfileHeader />
       <ProfileInfo />
-      <ProfileStats />
+      <ProfileStats
+        deposits={stats?.deposits != null ? `${(stats.deposits / 1000).toFixed(0)}K F` : undefined}
+        loans={stats?.loans != null ? `${(stats.loans / 1000).toFixed(0)}K F` : undefined}
+        savings={stats?.savings != null ? `${(stats.savings / 1000).toFixed(0)}K F` : undefined}
+        score={stats?.score != null ? `${stats.score}/100` : undefined}
+      />
       <ProfileSettings />
       <ProfileLogout />
     </ScrollView>

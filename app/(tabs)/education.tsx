@@ -4,12 +4,13 @@ import {
   ScrollView,
   StyleSheet,
   RefreshControl,
+  Pressable,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { tokens } from "@/lib/tokens";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 import { OfflineState } from "@/components/ui/OfflineState";
-import { useEducationPaths } from "@/queries/useEducation";
+import { useEducationPaths, useRecommendedLessons } from "@/queries/useEducation";
 import { SkeletonList } from "@/components/ui/Skeleton";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -17,27 +18,17 @@ import { RecoCard } from "@/components/education/RecoCard";
 import { PathCard } from "@/components/education/PathCard";
 import { EligibilityPromoCard } from "@/components/education/EligibilityPromoCard";
 
-const mockRecos = [
-  {
-    id: "reco-1",
-    title: "Épargner même avec un petit revenu",
-    reason: "Basé sur votre profil financier",
-    pathId: "epargne",
-    highlighted: true,
-  },
-  {
-    id: "reco-2",
-    title: "Comprendre le taux d'endettement",
-    reason: "Recommandé pour votre niveau",
-    pathId: "credit-responsable",
-    highlighted: false,
-  },
-];
-
 export default function Education() {
   const { isConnected, connectionStatus, recheck } = useNetworkStatus();
   const router = useRouter();
-  const { data: paths, isLoading, error, refetch, isRefetching } = useEducationPaths();
+  const {
+    data: paths,
+    isLoading,
+    error,
+    refetch,
+    isRefetching,
+  } = useEducationPaths();
+  const { data: recommended } = useRecommendedLessons();
 
   if (!isConnected) {
     return <OfflineState variant={connectionStatus} onRetry={recheck} />;
@@ -46,7 +37,10 @@ export default function Education() {
   if (isLoading) {
     return (
       <View style={styles.container}>
-        <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={styles.scrollContent}
+        >
           <Text style={styles.pageTitle}>Éducation</Text>
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Recommandé pour vous</Text>
@@ -69,7 +63,7 @@ export default function Education() {
     );
   }
 
-  if (!paths) {
+  if (!paths || paths.length === 0) {
     return (
       <View style={styles.container}>
         <EmptyState
@@ -95,29 +89,33 @@ export default function Education() {
 
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Recommandé pour vous</Text>
-          {mockRecos.map((reco) => (
-            <RecoCard
-              key={reco.id}
-              title={reco.title}
-              reason={reco.reason}
-              highlighted={reco.highlighted}
-              onPress={() =>
-                router.push(`/education/path/${reco.pathId}` as any)
-              }
-            />
-          ))}
+          {recommended && recommended.length > 0 ? (
+            recommended.map((reco, idx) => (
+              <RecoCard
+                key={reco.lessonId}
+                recommendation={reco}
+                highlighted={idx === 0}
+                onPress={() =>
+                  router.push(`/education/path/${paths.find((p) => p.title === reco.pathTitle)?.id}` as any)
+                }
+              />
+            ))
+          ) : (
+            <Text style={styles.emptyText}>
+              Aucune recommandation disponible pour le moment.
+            </Text>
+          )}
         </View>
 
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Mes parcours</Text>
-          {paths?.length === 0 && (
-            <Text style={styles.emptyText}>Aucun parcours disponible</Text>
-          )}
-          {paths?.map((path) => (
+          {paths.map((path) => (
             <PathCard
               key={path.id}
               path={path}
-              onPress={() => router.push(`/education/path/${path.id}` as any)}
+              onPress={() =>
+                router.push(`/education/path/${path.id}` as any)
+              }
             />
           ))}
         </View>

@@ -10,11 +10,12 @@ import {
 } from "react-native";
 import React, { useState } from "react";
 import Animated from "react-native-reanimated";
-import { Mail, AlertCircle, ArrowLeft } from "lucide-react-native";
+import { Mail, AlertCircle } from "lucide-react-native";
 import { useRouter } from "expo-router";
 import { useAnimation } from "@/hooks/useAnimation";
 import { tokens } from "@/lib/tokens";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { forgotPasswordStep1 } from "@/services/auth";
 
 export default function ForgotPasswordScreen() {
   const [email, setEmail] = useState("");
@@ -31,11 +32,16 @@ export default function ForgotPasswordScreen() {
     setIsSubmitting(true);
     setError("");
     try {
-      // TODO: API call to send reset code
-      await new Promise((r) => setTimeout(r, 1000));
-      router.push(`/(auth)/otp?mode=reset&contact=${encodeURIComponent(email.trim())}`);
-    } catch {
-      setError("Échec de l'envoi. Vérifiez votre adresse email.");
+      await forgotPasswordStep1({ contact: email.trim() });
+      router.push(
+        `/(auth)/otp?mode=reset&contact=${encodeURIComponent(email.trim())}`,
+      );
+    } catch (e: any) {
+      const msg =
+        e?.response?.data?.message ||
+        e?.message ||
+        "Échec de l'envoi. Vérifiez votre adresse email.";
+      setError(Array.isArray(msg) ? msg[0] : String(msg));
     } finally {
       setIsSubmitting(false);
     }
@@ -52,16 +58,6 @@ export default function ForgotPasswordScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View className="flex-1 mt-5">
-          <TouchableOpacity
-            onPress={() => router.back()}
-            className="flex-row items-center mb-6"
-          >
-            <ArrowLeft size={22} color={tokens.onSurface} />
-            <Text className="text-foreground text-sm font-medium ml-2">
-              Retour
-            </Text>
-          </TouchableOpacity>
-
           <Animated.Text
             entering={entrance.slideDown.delay(100)}
             className="text-3xl text-foreground font-bebas font-bold"
@@ -95,6 +91,8 @@ export default function ForgotPasswordScreen() {
                 keyboardType="email-address"
                 autoCapitalize="none"
                 autoCorrect={false}
+                autoComplete="email"
+                textContentType="emailAddress"
               />
             </View>
           </Animated.View>
@@ -109,13 +107,13 @@ export default function ForgotPasswordScreen() {
               onPress={handleSend}
               disabled={isSubmitting}
               className="w-full h-[50px] rounded-lg items-center justify-center"
-              style={{ backgroundColor: tokens.accent }}
+              style={[{ backgroundColor: tokens.accent }, isSubmitting && { opacity: 0.5 }]}
             >
               <Animated.View style={pressScale.style}>
                 {isSubmitting ? (
                   <ActivityIndicator size="large" color={tokens.onAccent} />
                 ) : (
-                  <Text className="text-lg font-medium text-on-primary">
+                  <Text className="text-lg font-medium text-on-primary" numberOfLines={1}>
                     Envoyer le code
                   </Text>
                 )}

@@ -6,29 +6,44 @@ import {
   Wallet,
   TrendingUp,
   PiggyBank,
+  Shield,
+  ShieldCheck,
+  Leaf,
+  Landmark,
 } from "lucide-react-native";
-import type { EducationPath } from "@/types/education";
+import type { PathSummary } from "@/types/education";
 import { tokens } from "@/lib/tokens";
 import { PathBadge } from "@/components/education/PathBadge";
+import { ProgressBar } from "@/components/ui/ProgressBar";
 
-const iconMap: Record<string, React.ComponentType<{ size: number; color: string }>> = {
-  BookOpen, CreditCard, CircleDollarSign, Wallet, TrendingUp, PiggyBank,
+const iconComponents: Record<string, React.ComponentType<{ size: number; color: string }>> = {
+  BookOpen,
+  CreditCard,
+  CircleDollarSign,
+  Wallet,
+  TrendingUp,
+  PiggyBank,
+  Shield,
+  ShieldCheck,
+  Leaf,
+  Landmark,
 };
 
 interface Props {
-  path: EducationPath;
+  path: PathSummary;
   onPress: () => void;
 }
 
 export function PathCard({ path, onPress }: Props) {
-  const Icon = iconMap[path.iconName] || BookOpen;
-  const completedCount = path.lessons.filter((l) => l.status === "completed").length;
-  const lessonCount = path.lessons.length;
-  const progress = lessonCount > 0 ? (completedCount / lessonCount) * 100 : 0;
+  const Icon = iconComponents[path.icon ?? "BookOpen"] ?? BookOpen;
+  const progress =
+    path.totalLessons > 0
+      ? (path.completedLessons / path.totalLessons) * 100
+      : 0;
   const progressLabel =
     progress >= 100
-      ? "Terminé"
-      : `${completedCount}/${lessonCount} leçons`;
+      ? "Termin\u00e9"
+      : `${path.completedLessons}/${path.totalLessons} le\u00e7ons`;
 
   return (
     <Pressable
@@ -40,27 +55,18 @@ export function PathCard({ path, onPress }: Props) {
         <Text style={styles.title} numberOfLines={1}>
           {path.title}
         </Text>
-        <PathBadge category={path.category} />
+        <PathBadge difficulty={path.difficulty} />
       </View>
 
       <Text style={styles.desc} numberOfLines={2}>
         {path.description}
       </Text>
 
-      <View style={styles.progRow}>
-        <Text style={styles.progLabel}>{progressLabel}</Text>
-        <View style={styles.barBg}>
-          <View
-            style={[
-              styles.barFill,
-              {
-                width: `${Math.min(100, Math.max(0, progress))}%`,
-                backgroundColor: progress >= 100 ? tokens.positive : tokens.accent,
-              },
-            ]}
-          />
-        </View>
-      </View>
+      <ProgressBar
+        label={progressLabel}
+        progress={Math.min(100, Math.max(0, progress))}
+        height={8}
+      />
     </Pressable>
   );
 }
@@ -93,27 +99,5 @@ const styles = StyleSheet.create({
     color: tokens.onSurfaceVariant,
     fontFamily: "DMSans_500Medium",
     lineHeight: 16,
-  },
-  progRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
-  progLabel: {
-    fontSize: 11,
-    fontWeight: "500",
-    color: tokens.muted,
-    fontFamily: "DMSans_500Medium",
-  },
-  barBg: {
-    flex: 1,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: "#2C2C2E",
-    overflow: "hidden",
-  },
-  barFill: {
-    height: 8,
-    borderRadius: 4,
   },
 });

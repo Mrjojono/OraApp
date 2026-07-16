@@ -16,46 +16,57 @@ interface Props {
   onSeeAll?: () => void;
   insightTitle?: string;
   insightMessage?: string;
+  maxVisibleItems?: number;
 }
-
-const defaultItems: BudgetItem[] = [
-  { label: "Logement", amount: 154000, color: tokens.accent, percent: 40 },
-  { label: "Alimentation", amount: 96250, color: tokens.warning, percent: 25 },
-  { label: "Transport", amount: 57750, color: "#4C9AFF", percent: 15 },
-];
 
 export function BudgetCard({
   title = "Dépenses du mois",
-  total = "385 000 F",
-  items = defaultItems,
+  total,
+  items,
   onSeeAll,
   insightTitle = "Astuce du jour",
-  insightMessage = "Réduire vos abonnements pourrait vous faire économiser 12 500 F par mois.",
+  insightMessage = "Suivez vos dépenses pour mieux gérer votre budget chaque mois.",
+  maxVisibleItems = 5,
 }: Props) {
+  const hasItems = items && items.length > 0;
+  const visibleItems = items?.slice(0, maxVisibleItems) ?? [];
+  const remainingCount = (items?.length ?? 0) - visibleItems.length;
+
   return (
     <View style={styles.card}>
       <View style={styles.header}>
         <Text style={styles.headerTitle}>{title}</Text>
-        <Text style={styles.headerTotal}>{total}</Text>
+        {total ? <Text style={styles.headerTotal}>{total}</Text> : null}
       </View>
 
-      {items.map((item) => (
-        <View key={item.label} style={styles.budgetRow}>
-          <View style={[styles.dot, { backgroundColor: item.color }]} />
-          <Text style={styles.budgetLabel}>{item.label}</Text>
-          <View style={styles.barTrack}>
-            <View
-              style={[
-                styles.barFill,
-                { width: `${item.percent}%`, backgroundColor: item.color },
-              ]}
-            />
+      {hasItems ? (
+        visibleItems.map((item) => (
+          <View key={item.label} style={styles.budgetRow}>
+            <View style={[styles.dot, { backgroundColor: item.color }]} />
+            <Text style={styles.budgetLabel}>{item.label}</Text>
+            <View style={styles.barTrack}>
+              <View
+                style={[
+                  styles.barFill,
+                  { width: `${item.percent}%`, backgroundColor: item.color },
+                ]}
+              />
+            </View>
+            <Text style={styles.budgetAmount}>
+              {item.amount.toLocaleString("fr-FR")}
+            </Text>
           </View>
-          <Text style={styles.budgetAmount}>
-            {item.amount.toLocaleString("fr-FR")}
-          </Text>
-        </View>
-      ))}
+        ))
+      ) : (
+        <Text style={styles.emptyText}>Aucune dépense ce mois-ci.</Text>
+      )}
+
+      {remainingCount > 0 && (
+        <Text style={styles.remainingText}>
+          + {remainingCount} autre{remainingCount > 1 ? "s" : ""} catégorie
+          {remainingCount > 1 ? "s" : ""}
+        </Text>
+      )}
 
       {onSeeAll && (
         <Pressable
@@ -89,6 +100,18 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     padding: 14,
     gap: 12,
+  },
+  emptyText: {
+    fontFamily: "DMSans_400Regular",
+    fontSize: 13,
+    color: tokens.onSurfaceVariant,
+    paddingVertical: 8,
+  },
+  remainingText: {
+    fontFamily: "DMSans_400Regular",
+    fontSize: 12,
+    color: tokens.onSurfaceVariant,
+    textAlign: "center",
   },
   header: {
     flexDirection: "row",

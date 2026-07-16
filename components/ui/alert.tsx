@@ -3,7 +3,7 @@ import { Text, TextClassContext } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
 import type { LucideIcon } from 'lucide-react-native';
 import * as React from 'react';
-import { View } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 
 function Alert({
   className,
@@ -17,24 +17,27 @@ function Alert({
   variant?: 'default' | 'destructive';
   iconClassName?: string;
 }) {
+  const isDestructive = variant === 'destructive';
   return (
     <TextClassContext.Provider
       value={cn(
         'text-sm text-foreground',
-        variant === 'destructive' && 'text-destructive',
+        isDestructive && 'text-destructive',
         className
       )}>
       <View
         role="alert"
+        style={isDestructive ? alertStyles.destructiveBg : undefined}
         className={cn(
-          'bg-card border-border relative w-full rounded-lg border px-4 pb-2 pt-3.5',
+          'relative w-full rounded-lg border px-4 pb-2 pt-3.5',
+          isDestructive ? 'border-destructive/30' : 'bg-card border-border',
           className
         )}
         {...props}>
         <View className="absolute left-3.5 top-3">
           <Icon
             as={icon}
-            className={cn('size-4', variant === 'destructive' && 'text-destructive', iconClassName)}
+            className={cn('size-4', isDestructive && 'text-destructive', iconClassName)}
           />
         </View>
         {children}
@@ -49,7 +52,7 @@ function AlertTitle({
 }: React.ComponentProps<typeof Text>) {
   return (
     <Text
-      className={cn('mb-1 ml-0.5 min-h-4 pl-6 font-medium leading-none tracking-tight', className)}
+      className={cn('mb-1 ml-0.5 min-h-4 pl-6 font-medium leading-none tracking-tight text-destructive', className)}
       {...props}
     />
   );
@@ -60,16 +63,24 @@ function AlertDescription({
   ...props
 }: React.ComponentProps<typeof Text>) {
   const textClass = React.useContext(TextClassContext);
+  const isDestructive = textClass?.includes('text-destructive');
   return (
     <Text
+      style={isDestructive ? { color: '#FF453A' } : undefined}
       className={cn(
-        'text-muted-foreground ml-0.5 pb-1.5 pl-6 text-sm leading-relaxed',
-        textClass?.includes('text-destructive') && 'text-destructive/90',
+        'ml-0.5 pb-1.5 pl-6 text-sm leading-relaxed',
+        isDestructive ? 'text-destructive/90' : 'text-muted-foreground',
         className
       )}
       {...props}
     />
   );
 }
+
+const alertStyles = StyleSheet.create({
+  destructiveBg: {
+    backgroundColor: 'rgba(255, 69, 58, 0.08)',
+  },
+});
 
 export { Alert, AlertDescription, AlertTitle };

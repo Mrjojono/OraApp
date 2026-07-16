@@ -35,8 +35,8 @@ export default function AProposPage() {
         <View style={styles.section}>
           <Text style={styles.sectionLabel}>Contact</Text>
           <Text style={styles.sectionText}>
-            Service client : 22 20 30 40{"\n"}
-            Email : support@orabank.net
+            Service client : {process.env.EXPO_PUBLIC_SUPPORT_PHONE || "22 20 30 40"}{"\n"}
+            Email : {process.env.EXPO_PUBLIC_SUPPORT_EMAIL || "support@orabank.net"}
           </Text>
         </View>
 

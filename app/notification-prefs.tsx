@@ -1,11 +1,11 @@
 import { View, Text, Switch, ActivityIndicator, StyleSheet } from "react-native";
 import { ScrollView } from "react-native-gesture-handler";
-import { Bell, BadgeCheck } from "lucide-react-native";
+import { Bell, BadgeCheck, Settings, Megaphone } from "lucide-react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { tokens } from "@/lib/tokens";
 import { BackLink } from "@/components/ui/back-button";
-import { useLocalNotificationPrefs } from "@/hooks/useLocalNotificationPrefs";
+import { usePreferences, useUpdatePreferences } from "@/queries/usePreferences";
 
 const NOTIF_TYPES: { key: string; label: string; icon: typeof Bell }[] = [
   { key: "SCORE_CHANGE", label: "Variation de score", icon: BadgeCheck },
@@ -13,12 +13,26 @@ const NOTIF_TYPES: { key: string; label: string; icon: typeof Bell }[] = [
   { key: "ELIGIBILITY", label: "Éligibilité", icon: Bell },
   { key: "EDUCATIONAL", label: "Contenu éducatif", icon: Bell },
   { key: "WEEKLY_DIGEST", label: "Résumé hebdomadaire", icon: Bell },
+  { key: "SYSTEM", label: "Notifications système", icon: Settings },
+  { key: "ADMIN_BROADCAST", label: "Annonces", icon: Megaphone },
 ];
 
 export default function NotificationPrefsPage() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { prefs, loaded, setPushEnabled, setTypeEnabled } = useLocalNotificationPrefs();
+  const { data: prefs, isLoading } = usePreferences();
+  const updatePrefs = useUpdatePreferences();
+
+  const pushEnabled = prefs?.pushEnabled ?? true;
+  const types = prefs?.types ?? {};
+
+  const handlePushToggle = (val: boolean) => {
+    updatePrefs.mutate({ pushEnabled: val });
+  };
+
+  const handleTypeToggle = (key: string, val: boolean) => {
+    updatePrefs.mutate({ types: { [key]: val } });
+  };
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
@@ -32,7 +46,7 @@ export default function NotificationPrefsPage() {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        {!loaded ? (
+        {isLoading ? (
           <ActivityIndicator size="small" color={tokens.muted} style={{ marginTop: 40 }} />
         ) : (
           <View style={styles.card}>
@@ -40,28 +54,28 @@ export default function NotificationPrefsPage() {
               <Bell size={18} color={tokens.accent} />
               <Text style={styles.label}>Notifications push</Text>
               <Switch
-                value={prefs.pushEnabled}
-                onValueChange={setPushEnabled}
+                value={pushEnabled}
+                onValueChange={handlePushToggle}
                 trackColor={{ false: tokens.outline, true: tokens.accent }}
-                thumbColor={prefs.pushEnabled ? "#FFF" : tokens.onSurfaceVariant}
+                thumbColor={pushEnabled ? "#FFF" : tokens.onSurfaceVariant}
                 ios_backgroundColor={tokens.outline}
               />
             </View>
 
-            {prefs.pushEnabled && (
+            {pushEnabled && (
               <View style={styles.divider} />
             )}
 
-            {prefs.pushEnabled && NOTIF_TYPES.map((t) => {
+            {pushEnabled && NOTIF_TYPES.map((t) => {
               const Icon = t.icon;
-              const enabled = prefs.types?.[t.key] ?? true;
+              const enabled = types[t.key] ?? true;
               return (
                 <View key={t.key} style={[styles.row, styles.subRow]}>
                   <Icon size={16} color={tokens.onSurfaceVariant} />
                   <Text style={styles.subLabel}>{t.label}</Text>
                   <Switch
                     value={enabled}
-                    onValueChange={(val) => setTypeEnabled(t.key, val)}
+                    onValueChange={(val) => handleTypeToggle(t.key, val)}
                     trackColor={{ false: tokens.outline, true: tokens.accent }}
                     thumbColor={enabled ? "#FFF" : tokens.onSurfaceVariant}
                     ios_backgroundColor={tokens.outline}
@@ -73,7 +87,7 @@ export default function NotificationPrefsPage() {
         )}
 
         <Text style={styles.footer}>
-          Ces préférences sont sauvegardées localement sur votre appareil.
+          Ces préférences sont synchronisées avec votre compte.
         </Text>
       </ScrollView>
     </View>

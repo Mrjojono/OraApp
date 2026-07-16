@@ -10,11 +10,14 @@ import {
 } from "react-native";
 import React, { useState } from "react";
 import Animated from "react-native-reanimated";
-import { EyeOff, Eye, AlertCircle, ArrowLeft } from "lucide-react-native";
+import { EyeOff, Eye, AlertCircle } from "lucide-react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { useAnimation } from "@/hooks/useAnimation";
 import { tokens } from "@/lib/tokens";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { forgotPasswordStep3 } from "@/services/auth";
+
+const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^a-zA-Z\d]).{8,}$/;
 
 export default function ResetPasswordScreen() {
   const [password, setPassword] = useState("");
@@ -28,8 +31,10 @@ export default function ResetPasswordScreen() {
   const { contact } = useLocalSearchParams();
 
   const handleReset = async () => {
-    if (password.length < 8) {
-      setError("Le mot de passe doit contenir au moins 8 caractères");
+    if (!PASSWORD_REGEX.test(password)) {
+      setError(
+        "Le mot de passe doit contenir au moins 8 caractères, une majuscule, une minuscule, un chiffre et un caractère spécial.",
+      );
       return;
     }
     if (password !== confirmPassword) {
@@ -39,11 +44,20 @@ export default function ResetPasswordScreen() {
     setIsSubmitting(true);
     setError("");
     try {
-      // TODO: API call to reset password
-      await new Promise((r) => setTimeout(r, 1000));
-      router.push("/(auth)/email");
-    } catch {
-      setError("Échec de la réinitialisation. Veuillez réessayer.");
+      console.log("[Forgot Password Step 3] POST /auth/forgot-password { contact:", contact, "newPassword: *** }");
+      const res = await forgotPasswordStep3({
+        contact: String(contact ?? ""),
+        newPassword: password,
+      });
+      console.log("[Forgot Password Step 3] Response:", JSON.stringify(res));
+      router.replace("/(auth)/email");
+    } catch (e: any) {
+      console.log("[Forgot Password Step 3] Error:", JSON.stringify(e?.response?.data ?? e?.message));
+      const msg =
+        e?.response?.data?.message ||
+        e?.message ||
+        "Échec de la réinitialisation. Veuillez réessayer.";
+      setError(Array.isArray(msg) ? msg[0] : String(msg));
     } finally {
       setIsSubmitting(false);
     }
@@ -60,16 +74,6 @@ export default function ResetPasswordScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View className="flex-1 mt-5">
-          <TouchableOpacity
-            onPress={() => router.back()}
-            className="flex-row items-center mb-6"
-          >
-            <ArrowLeft size={22} color={tokens.onSurface} />
-            <Text className="text-foreground text-sm font-medium ml-2">
-              Retour
-            </Text>
-          </TouchableOpacity>
-
           <Animated.Text
             entering={entrance.slideDown.delay(100)}
             className="text-3xl text-foreground font-bebas font-bold"
@@ -100,6 +104,9 @@ export default function ResetPasswordScreen() {
                 className="flex-1 text-foreground h-full"
                 secureTextEntry={!showPassword}
                 autoCapitalize="none"
+                autoComplete="new-password"
+                textContentType="newPassword"
+                importantForAutofill="yes"
               />
               <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
                 {showPassword ? (
@@ -127,6 +134,9 @@ export default function ResetPasswordScreen() {
                 className="flex-1 text-foreground h-full"
                 secureTextEntry={!showConfirm}
                 autoCapitalize="none"
+                autoComplete="new-password"
+                textContentType="newPassword"
+                importantForAutofill="yes"
               />
               <TouchableOpacity onPress={() => setShowConfirm(!showConfirm)}>
                 {showConfirm ? (
@@ -148,13 +158,13 @@ export default function ResetPasswordScreen() {
               onPress={handleReset}
               disabled={isSubmitting}
               className="w-full h-[50px] rounded-lg items-center justify-center"
-              style={{ backgroundColor: tokens.accent }}
+              style={[{ backgroundColor: tokens.accent }, isSubmitting && { opacity: 0.5 }]}
             >
               <Animated.View style={pressScale.style}>
                 {isSubmitting ? (
                   <ActivityIndicator size="large" color={tokens.onAccent} />
                 ) : (
-                  <Text className="text-lg font-medium text-on-primary">
+                  <Text className="text-lg font-medium text-on-primary" numberOfLines={1}>
                     Réinitialiser
                   </Text>
                 )}

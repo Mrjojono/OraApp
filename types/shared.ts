@@ -1,0 +1,88 @@
+export enum ExpenseCategory {
+  LOGEMENT = 'LOGEMENT',
+  ALIMENTATION = 'ALIMENTATION',
+  TRANSPORT = 'TRANSPORT',
+  SANTE = 'SANTE',
+  MOBILE_MONEY = 'MOBILE_MONEY',
+  CARBURANT = 'CARBURANT',
+  COMMERCE = 'COMMERCE',
+  FRAIS_BANCAIRES = 'FRAIS_BANCAIRES',
+  VIREMENTS = 'VIREMENTS',
+  RETRAITS = 'RETRAITS',
+  DEPOTS = 'DEPOTS',
+  INTERETS = 'INTERETS',
+  CREDIT = 'CREDIT',
+  SALAIRE = 'SALAIRE',
+  DIVERS = 'DIVERS',
+  LOISIRS = 'LOISIRS',
+  AUTRES = 'AUTRES',
+  NOURRITURE = 'NOURRITURE',
+}
+
+export enum RuleType {
+  ELIGIBILITY = 'ELIGIBILITY',
+  LIMIT = 'LIMIT',
+  FEE = 'FEE',
+  VALUE_DATE = 'VALUE_DATE',
+  INTEREST = 'INTEREST',
+}
+
+export enum RuleOperator {
+  GREATER_THAN = 'GREATER_THAN',
+  LESS_THAN = 'LESS_THAN',
+  EQUALS = 'EQUALS',
+  GREATER_OR_EQUAL = 'GREATER_OR_EQUAL',
+  LESS_OR_EQUAL = 'LESS_OR_EQUAL',
+  BETWEEN = 'BETWEEN',
+  NOT_EQUALS = 'NOT_EQUALS',
+  IN = 'IN',
+  NOT_IN = 'NOT_IN',
+}
+
+export enum Currency {
+  XOF = 'XOF',
+  EUR = 'EUR',
+  USD = 'USD',
+  GBP = 'GBP',
+}
+
+export enum RulePeriod {
+  DAILY = 'DAILY',
+  WEEKLY = 'WEEKLY',
+  MONTHLY = 'WEEKLY',
+  YEARLY = 'YEARLY',
+  PER_TRANSACTION = 'PER_TRANSACTION',
+}
+
+export enum UserRole {
+  CLIENT = 'CLIENT',
+  AGENT = 'AGENT',
+  ADMIN = 'ADMIN',
+  SUPER_ADMIN = 'SUPER_ADMIN',
+}
+
+export enum TransactionStatus {
+  PENDING = 'PENDING',
+  CANCELLED = 'CANCELLED',
+  REVERSED = 'REVERSED',
+  POSTED = 'POSTED',
+  FAILED = 'FAILED',
+}
+
+export type Trend = 'UP' | 'DOWN' | 'STABLE';
+
+export type ScoreLabel = 'EXCELLENT' | 'BON' | 'MOYEN' | 'FAIBLE' | 'CRITIQUE';
+
+export type AdviceSeverity = 'INFO' | 'WARNING' | 'CRITICAL';
+
+export type AdviceInsightType =
+  | 'SPENDING_SPIKE'
+  | 'TOP_CATEGORY'
+  | 'SAVINGS_DROP'
+  | 'OVERDRAFT_RISK'
+  | 'HIGH_EXPENSE_RATIO'
+  | 'SUBSCRIPTION_BLOAT'
+  | 'DEBT_WARNING'
+  | 'INCOME_DROP'
+  | 'BALANCE_LOW'
+  | 'GOOD_HABIT';

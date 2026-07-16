@@ -1,8 +1,7 @@
 import { useLocalSearchParams, useRouter, Stack } from "expo-router";
-import { View, Text, ScrollView, StyleSheet, Pressable } from "react-native";
+import { View, Text, ScrollView, StyleSheet, Pressable, ActivityIndicator } from "react-native";
 import { ChevronLeft, CircleCheck, CircleX, Info } from "lucide-react-native";
 import { tokens } from "@/lib/tokens";
-import { getMockEligibilityResult } from "@/data/mock/eligibility";
 import type { RuleResult, EligibilityResult } from "@/types/eligibility";
 
 function getScoreColor(score: number, maxScore: number): string {
@@ -27,17 +26,32 @@ function inferRuleType(code: string): string {
 }
 
 export default function EligibilityResultPage() {
-  const { code } = useLocalSearchParams<{ code: string }>();
+  const { code, result: resultParam, error } = useLocalSearchParams<{
+    code: string;
+    result: string;
+    error: string;
+  }>();
   const router = useRouter();
-  const result: EligibilityResult | undefined = getMockEligibilityResult(code ?? "");
 
-  if (!result) {
+  if (error) {
     return (
       <View style={styles.center}>
-        <Text style={styles.errorText}>Résultat introuvable</Text>
+        <Text style={styles.errorText}>
+          Impossible de vérifier l'éligibilité. Veuillez réessayer.
+        </Text>
       </View>
     );
   }
+
+  if (!resultParam) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator size="large" color={tokens.accent} />
+      </View>
+    );
+  }
+
+  const result: EligibilityResult = JSON.parse(resultParam);
 
   const { globalScore: score, maxScore, ruleResults, infoRules, failedRules, passedRules } = result;
   const scorePct = maxScore > 0 ? (score / maxScore) * 100 : 0;

@@ -27,6 +27,10 @@ export async function syncNewSms() {
 
     return { synced };
   } catch (e: any) {
+    const status = e?.response?.status;
+    if (status === 401 || status === 404) {
+      return { synced: 0 };
+    }
     console.log("SMS sync error:", e?.response?.data ?? e?.message ?? e);
     return { synced: 0, error: e };
   }

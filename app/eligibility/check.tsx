@@ -2,17 +2,39 @@ import { useEffect } from "react";
 import { View, Text, StyleSheet, ActivityIndicator } from "react-native";
 import { useLocalSearchParams, useRouter, Stack } from "expo-router";
 import { tokens } from "@/lib/tokens";
+import { useEvaluateEligibility } from "@/queries/useEligibility";
+import { useAuthStore } from "@/stores/authStore";
 
 export default function EligibilityCheckPage() {
   const { code } = useLocalSearchParams<{ code: string }>();
   const router = useRouter();
+  const customerId = useAuthStore((s) => s.bankCustomerId);
+  const { mutateAsync, isPending } = useEvaluateEligibility();
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      router.replace(`/eligibility/result?code=${code}`);
-    }, 1500);
-    return () => clearTimeout(timer);
-  }, [code, router]);
+    if (!code || !customerId) return;
+
+    const evaluate = async () => {
+      try {
+        const result = await mutateAsync({
+          customerId: customerId,
+          productCode: code,
+        });
+        router.replace({
+          pathname: "/eligibility/result",
+          params: { code, result: JSON.stringify(result) },
+        });
+      } catch (error) {
+        console.error("Eligibility evaluation failed:", error);
+        router.replace({
+          pathname: "/eligibility/result",
+          params: { code, error: "true" },
+        });
+      }
+    };
+
+    evaluate();
+  }, [code, customerId, mutateAsync, router]);
 
   return (
     <View style={styles.container}>

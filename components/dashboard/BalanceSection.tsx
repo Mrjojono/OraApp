@@ -10,17 +10,17 @@ interface Props {
 
 export function BalanceSection({
   label = "Solde disponible",
-  amount = "1 250 000 F",
-  changeText = "+12% ce mois",
-  syncText = "Sync il y a 2 min",
+  amount,
+  changeText,
+  syncText = "Sync en cours…",
 }: Props) {
   return (
     <View style={styles.container}>
       <Text style={styles.label}>{label}</Text>
-      <Text style={styles.amount}>{amount}</Text>
+      <Text style={styles.amount}>{amount ?? "—"}</Text>
       <View style={styles.row}>
-        <Text style={styles.change}>{changeText}</Text>
-        <Text style={styles.sync}>{syncText}</Text>
+        <Text style={styles.change}>{changeText ?? ""}</Text>
+        {changeText ? <Text style={styles.sync}>{syncText}</Text> : null}
       </View>
     </View>
   );

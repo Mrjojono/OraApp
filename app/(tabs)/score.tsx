@@ -15,12 +15,13 @@ import {
 } from "@gorhom/bottom-sheet";
 import type { BottomSheetBackdropProps } from "@gorhom/bottom-sheet";
 import { tokens } from "@/lib/tokens";
+import { formatMonthKey } from "@/lib/utils";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 import { OfflineState } from "@/components/ui/OfflineState";
 import ScoreHero from "@/components/score/ScoreHero";
 import ScoreComponentCard from "@/components/score/ScoreComponentCard";
 import ComponentDetailSheet from "@/components/score/ComponentDetailSheet";
-import { useScore } from "@/queries/useScore";
+import { useScore, useScoreHistory } from "@/queries/useScore";
 import { SkeletonCard } from "@/components/ui/Skeleton";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -33,6 +34,7 @@ const Score = () => {
   const sheetRef = useRef<BottomSheetModal>(null);
   const { isConnected, connectionStatus, recheck } = useNetworkStatus();
   const { data, isLoading, error, refetch, isRefetching } = useScore();
+  const { data: historyData } = useScoreHistory();
 
   const openDetail = useCallback((id: string) => {
     setSelectedComp(id);
@@ -41,7 +43,8 @@ const Score = () => {
 
   const components = useMemo(() => {
     if (!data) return [];
-    return Object.entries(data.components).map(([id, comp]) => {
+    return (Object.keys(data.components) as Array<keyof typeof data.components>).map((id) => {
+      const comp = data.components[id];
       const config = COMPONENT_CONFIG[id] ?? { label: id, short: id };
       const interp = data.interpretations?.[id];
       return {
@@ -57,13 +60,13 @@ const Score = () => {
     { id: string; data: ScoreComponent } | undefined
   >(() => {
     if (!selectedComp || !data) return;
-    const comp = data.components[selectedComp];
+    const comp = (data.components as any)[selectedComp];
     if (!comp) return;
     return { id: selectedComp, data: comp };
   }, [selectedComp, data?.components]);
 
   const selectedInterpretation =
-    selectedComp && data ? data.interpretations?.[selectedComp] : undefined;
+    selectedComp && data ? (data.interpretations as any)?.[selectedComp] : undefined;
 
   if (!isConnected) {
     return <OfflineState variant={connectionStatus} onRetry={recheck} />;
@@ -117,7 +120,7 @@ const Score = () => {
         <ScoreHero
           score={data.globalScore}
           label={data.label}
-          history={data.history}
+          history={historyData?.history}
         />
 
         <View style={styles.sectionLabel}>
@@ -136,13 +139,14 @@ const Score = () => {
           />
         ))}
 
-        {data.history && data.history.length > 0 && (
+        {historyData?.history && historyData?.history.length > 0 && (
           <View style={styles.card}>
             <Text style={styles.historyTitle}>Évolution (6 derniers mois)</Text>
             <View style={styles.chartRow}>
-              {data.history.map((h, i) => {
+              {historyData?.history.map((h, i) => {
+                //recupere le score maximal pour le graphique
                 const maxScore = Math.max(
-                  ...data.history!.map((x) => x.score),
+                  ...historyData?.history!.map((x) => x.score),
                   1,
                 );
                 const heightPct = (h.score / maxScore) * 100;
@@ -167,15 +171,15 @@ const Score = () => {
                         ]}
                       />
                     </View>
-                    <Text style={styles.barLabel}>{h.month}</Text>
+                    <Text style={styles.barLabel}>{formatMonthKey(h.month)}</Text>
                   </View>
                 );
               })}
             </View>
             <Text style={styles.trendNote}>
               Baisse de{" "}
-              {data.history[0].score -
-                data.history[data.history.length - 1].score}{" "}
+              {historyData?.history[0].score -
+                historyData?.history[historyData?.history.length - 1].score}{" "}
               points. Tendance préoccupante.
             </Text>
           </View>
@@ -184,13 +188,24 @@ const Score = () => {
         <View style={styles.card}>
           <View style={styles.adviceHeader}>
             <View
-              style={[styles.adviceDot, { backgroundColor: tokens.negative }]}
+              style={[styles.adviceDot, {
+                backgroundColor: data.globalScore >= 50 ? tokens.positive : data.globalScore >= 30 ? tokens.warning : tokens.negative,
+              }]}
             />
-            <Text style={styles.adviceTitle}>Situation critique</Text>
+            <Text style={styles.adviceTitle}>
+              {data.globalScore >= 70
+                ? "Bon score"
+                : data.globalScore >= 50
+                  ? "Score moyen"
+                  : data.globalScore >= 30
+                    ? "Score à améliorer"
+                    : "Situation critique"}
+            </Text>
           </View>
           <Text style={styles.adviceMsg}>
-            Votre score est très bas (29/100). Contactez votre conseiller
-            bancaire pour un accompagnement personnalisé.
+            {data.globalScore >= 50
+              ? `Votre score est de ${data.globalScore}/100. Continuez vos bons réflexes financiers.`
+              : `Votre score est de ${data.globalScore}/100. ${data.label ?? "Améliorez votre situation financière."}`}
           </Text>
           <Pressable onPress={() => router.push("/conseils")}>
             <Text style={styles.adviceCta}>Voir les recommandations →</Text>
@@ -200,7 +215,7 @@ const Score = () => {
         <View style={styles.card}>
           <Text style={styles.compTitle}>Répartition du score</Text>
           <Text style={styles.compSub}>
-            29/100 · {components.length} composantes · Poids: 25% chaque
+            {data.globalScore}/100 · {components.length} composantes
           </Text>
           <Text style={styles.compDetail}>
             {components.map((c) => `${c.label} ${c.data.score}`).join(" | ")}

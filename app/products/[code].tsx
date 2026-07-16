@@ -5,10 +5,11 @@ import {
   ScrollView,
   StyleSheet,
   Pressable,
+  ActivityIndicator,
 } from "react-native";
 import { ChevronLeft, ChevronRight } from "lucide-react-native";
 import { tokens } from "@/lib/tokens";
-import { getMockProductByCode } from "@/data/mock/eligibility";
+import { useProductRules } from "@/queries/useEligibility";
 import type { RuleDetail } from "@/types/eligibility";
 
 const ruleTypeLabels: Record<string, string> = {
@@ -30,7 +31,15 @@ const ruleTypeColors: Record<string, string> = {
 export default function ProductDetailPage() {
   const { code } = useLocalSearchParams<{ code: string }>();
   const router = useRouter();
-  const product = getMockProductByCode(code ?? "");
+  const { data: product, isLoading } = useProductRules(code ?? "");
+
+  if (isLoading) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator size="large" color={tokens.accent} />
+      </View>
+    );
+  }
 
   if (!product) {
     return (

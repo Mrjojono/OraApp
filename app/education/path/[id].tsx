@@ -1,7 +1,7 @@
 import { View, Text, ScrollView, StyleSheet } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { BookOpen, Clock } from "lucide-react-native";
+import { BookOpen } from "lucide-react-native";
 import { tokens } from "@/lib/tokens";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 import { OfflineState } from "@/components/ui/OfflineState";
@@ -11,6 +11,8 @@ import { ErrorState } from "@/components/ui/ErrorState";
 import { LessonItem } from "@/components/education/LessonItem";
 import { BackLink } from "@/components/ui/back-button";
 import { PathBadge } from "@/components/education/PathBadge";
+import { ProgressBar } from "@/components/ui/ProgressBar";
+import type { LessonWithProgress } from "@/types/education";
 
 export default function PathDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -59,9 +61,10 @@ export default function PathDetail() {
     );
   }
 
-  const completedCount = path.lessons.filter((l) => l.status === "completed").length;
-  const lessonCount = path.lessons.length;
-  const progress = lessonCount > 0 ? (completedCount / lessonCount) * 100 : 0;
+  const progress =
+    path.totalLessons > 0
+      ? (path.completedLessons / path.totalLessons) * 100
+      : 0;
 
   const handleLesson = (lessonId: string) => {
     router.push(`/education/lesson/${path.id}_${lessonId}` as any);
@@ -82,24 +85,13 @@ export default function PathDetail() {
             <Text style={styles.pathTitle}>{path.title}</Text>
             <Text style={styles.pathDesc}>{path.description}</Text>
           </View>
-          <PathBadge category={path.category} />
+          <PathBadge difficulty={path.difficulty} />
         </View>
 
-        <View style={styles.progRow}>
-          <Text style={styles.progLabel}>
-            Progression {completedCount}/{lessonCount} leçons
-          </Text>
-          <View style={styles.barBg}>
-            <View
-              style={[
-                styles.barFill,
-                {
-                  width: `${Math.min(100, Math.max(0, progress))}%`,
-                },
-              ]}
-            />
-          </View>
-        </View>
+        <ProgressBar
+          label={`Progression ${path.completedLessons}/${path.totalLessons} leçons`}
+          progress={Math.min(100, Math.max(0, progress))}
+        />
 
         <Text style={styles.lessonsTitle}>Leçons</Text>
 
@@ -107,10 +99,8 @@ export default function PathDetail() {
           {path.lessons.map((lesson, i) => (
             <LessonItem
               key={lesson.id}
-              lesson={lesson}
+              lesson={lesson as LessonWithProgress}
               index={i}
-              hasQuiz={!!lesson.quiz}
-              active={lesson.status === "available"}
               onPress={() => handleLesson(lesson.id)}
             />
           ))}
@@ -165,26 +155,6 @@ const styles = StyleSheet.create({
     color: tokens.onSurfaceVariant,
     fontFamily: "DMSans_500Medium",
     lineHeight: 16,
-  },
-  progRow: {
-    gap: 12,
-  },
-  progLabel: {
-    fontSize: 12,
-    fontWeight: "500",
-    color: tokens.onSurfaceVariant,
-    fontFamily: "DMSans_500Medium",
-  },
-  barBg: {
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: tokens.surfaceDim,
-    overflow: "hidden",
-  },
-  barFill: {
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: tokens.accent,
   },
   lessonsTitle: {
     fontSize: 15,

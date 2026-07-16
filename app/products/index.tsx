@@ -6,11 +6,12 @@ import {
   StyleSheet,
   Pressable,
   TextInput,
+  ActivityIndicator,
 } from "react-native";
 import { useRouter, Stack } from "expo-router";
 import { Search, SlidersHorizontal } from "lucide-react-native";
 import { tokens } from "@/lib/tokens";
-import { mockProducts } from "@/data/mock/eligibility";
+import { useProducts } from "@/queries/useEligibility";
 import type { ProductListItem } from "@/types/eligibility";
 
 const categoryLabels: Record<string, string> = {
@@ -22,11 +23,12 @@ const categoryLabels: Record<string, string> = {
 
 export default function ProductsPage() {
   const router = useRouter();
+  const { data: products, isLoading } = useProducts();
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<string>("ALL");
 
   const filtered = useMemo(() => {
-    let list = mockProducts;
+    let list = products ?? [];
     if (filter !== "ALL") {
       list = list.filter((p) => p.category === filter);
     }
@@ -39,7 +41,15 @@ export default function ProductsPage() {
       );
     }
     return list;
-  }, [search, filter]);
+  }, [products, search, filter]);
+
+  if (isLoading) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator size="large" color={tokens.accent} />
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>
@@ -147,6 +157,12 @@ function ProductCard({
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: tokens.background },
+  center: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: tokens.background,
+  },
   scroll: { flex: 1 },
   scrollContent: { paddingBottom: 120 },
   pageTitle: {

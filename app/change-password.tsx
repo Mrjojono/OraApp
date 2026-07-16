@@ -10,20 +10,24 @@ import {
   Platform,
 } from "react-native";
 import { Lock, Eye, EyeOff, ShieldCheck } from "lucide-react-native";
+import { useRouter } from "expo-router";
 import { tokens } from "@/lib/tokens";
 import PageHeader from "@/components/PageHeader";
 import { showAlert } from "@/components/ui/CustomAlert";
+import { changePassword } from "@/services/auth";
 
 const FG = tokens.onSurface;
 const MFG = tokens.onSurfaceVariant;
 const P = tokens.accent;
 
 export default function SecuritePage() {
+  const router = useRouter();
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showCurrent, setShowCurrent] = useState(false);
   const [showNew, setShowNew] = useState(false);
+  const [loading, setLoading] = useState(false);
 
   const handleSubmit = async () => {
     if (!currentPassword || !newPassword || !confirmPassword) {
@@ -50,14 +54,32 @@ export default function SecuritePage() {
       });
       return;
     }
-    await showAlert({
-      title: "Mot de passe modifié",
-      message: "Votre mot de passe a été mis à jour avec succès.",
-      buttons: [{ text: "OK" }],
-    });
-    setCurrentPassword("");
-    setNewPassword("");
-    setConfirmPassword("");
+
+    setLoading(true);
+    try {
+      await changePassword(currentPassword, newPassword);
+      await showAlert({
+        title: "Mot de passe modifié",
+        message: "Votre mot de passe a été mis à jour avec succès.",
+        buttons: [{ text: "OK" }],
+      });
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      router.back();
+    } catch (e: any) {
+      const msg =
+        e?.response?.data?.message === "Current password is incorrect"
+          ? "Mot de passe actuel incorrect."
+          : "Erreur lors de la modification du mot de passe.";
+      await showAlert({
+        title: "Erreur",
+        message: msg,
+        buttons: [{ text: "OK" }],
+      });
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -127,9 +149,15 @@ export default function SecuritePage() {
               />
             </View>
 
-            <Pressable style={styles.submitBtn} onPress={handleSubmit}>
+            <Pressable
+              style={[styles.submitBtn, loading && styles.submitBtnDisabled]}
+              onPress={handleSubmit}
+              disabled={loading}
+            >
               <Lock size={16} color="#FFF" />
-              <Text style={styles.submitText}>Mettre à jour</Text>
+              <Text style={styles.submitText}>
+                {loading ? "En cours..." : "Mettre à jour"}
+              </Text>
             </Pressable>
           </View>
         </ScrollView>
@@ -193,6 +221,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 8,
     marginTop: 4,
+  },
+  submitBtnDisabled: {
+    opacity: 0.6,
   },
   submitText: {
     fontFamily: "DMSans_600SemiBold",

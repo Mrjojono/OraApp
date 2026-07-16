@@ -6,6 +6,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  ActivityIndicator,
 } from "react-native";
 import React, { useState, useEffect } from "react";
 import Animated from "react-native-reanimated";
@@ -13,14 +14,23 @@ import { useRouter, useLocalSearchParams } from "expo-router";
 import { useAnimation } from "@/hooks/useAnimation";
 import { tokens } from "@/lib/tokens";
 import OTPTextInput from "react-native-otp-textinput";
+import { registerStep3, resendOtp, forgotPasswordStep1, forgotPasswordStep2 } from "@/services/auth";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { AlertCircle } from "lucide-react-native";
 
 const OTPScreen = () => {
   const [timer, setTimer] = useState(300);
   const [canResend, setCanResend] = useState(false);
   const [code, setCode] = useState("");
+  const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const router = useRouter();
   const { entrance, pressScale } = useAnimation();
-  const { mode, contact } = useLocalSearchParams();
+  const { mode, contact, account } = useLocalSearchParams<{
+    mode?: string;
+    contact?: string;
+    account?: string;
+  }>();
 
   const isReset = mode === "reset";
   const displayContact = contact
@@ -42,19 +52,82 @@ const OTPScreen = () => {
     return `${m}:${sec.toString().padStart(2, "0")}`;
   };
 
-  const handleResend = () => {
+  const handleResend = async () => {
     if (!canResend) return;
-    setTimer(300);
-    setCanResend(false);
+    try {
+      if (isReset) {
+        if (!contact) return;
+        console.log("[OTP] Resending forgot-password OTP for contact:", contact);
+        await forgotPasswordStep1({ contact: String(contact) });
+      } else {
+        if (!account) return;
+        console.log("[OTP] Resending registration OTP for account:", account);
+        await resendOtp({ accountNumber: account });
+      }
+      console.log("[OTP] Resend OK");
+      setTimer(300);
+      setCanResend(false);
+      setError("");
+    } catch (e: any) {
+      console.log("[OTP] Resend error:", JSON.stringify(e?.response?.data ?? e?.message));
+      const msg =
+        e?.response?.data?.message ||
+        e?.message ||
+        "Impossible de renvoyer le code.";
+      setError(Array.isArray(msg) ? msg[0] : String(msg));
+    }
   };
 
-  const handleContinue = () => {
-    if (isReset) {
-      router.push(
-        `/(auth)/reset-password?contact=${encodeURIComponent(String(contact ?? ""))}`,
-      );
-    } else {
-      router.push("/(auth)/password?from=register");
+  const handleContinue = async () => {
+    const trimmed = code.trim();
+    console.log("[OTP] code:", JSON.stringify(trimmed), "len:", trimmed.length, "mode:", mode);
+    if (trimmed.length !== 6 || !/^\d{6}$/.test(trimmed)) {
+      setError("Le code doit contenir exactement 6 chiffres.");
+      return;
+    }
+    setError("");
+    setSubmitting(true);
+
+    try {
+      if (isReset) {
+        console.log("[Forgot Password Step 2] POST /auth/forgot-password { contact:", contact, "otp:", trimmed, "}");
+        const res = await forgotPasswordStep2({
+          contact: String(contact ?? ""),
+          otp: trimmed,
+        });
+        console.log("[Forgot Password Step 2] Response:", JSON.stringify(res));
+        if (res.step === "reset_password") {
+          router.push(
+            `/(auth)/reset-password?contact=${encodeURIComponent(String(contact ?? ""))}`,
+          );
+        }
+      } else {
+        if (!account) {
+          console.log("[Register Step 3] ERROR: no account param");
+          setError("Session invalide. Veuillez recommencer.");
+          return;
+        }
+        console.log("[Register Step 3] POST /auth/register { accountNumber:", account, "otp:", trimmed, "}");
+        const res = await registerStep3({
+          accountNumber: account,
+          otp: trimmed,
+        });
+        console.log("[Register Step 3] Response:", JSON.stringify(res));
+        if (res.step === "link_sent") {
+          router.push(
+            `/(auth)/link-sent?contact=${encodeURIComponent(String(contact ?? ""))}`,
+          );
+        }
+      }
+    } catch (e: any) {
+      console.log("[OTP] Error:", JSON.stringify(e?.response?.data ?? e?.message));
+      const msg =
+        e?.response?.data?.message ||
+        e?.message ||
+        "Code invalide ou expiré.";
+      setError(Array.isArray(msg) ? msg[0] : String(msg));
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -68,7 +141,7 @@ const OTPScreen = () => {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <View className="flex-1 grid grid-cols-1 mt-5">
+        <View className="flex-1 grid grid-cols-1 mt-16">
           <Animated.Text
             entering={entrance.slideDown.delay(100)}
             className="text-3xl text-foreground font-bebas font-bold"
@@ -99,8 +172,9 @@ const OTPScreen = () => {
                 height: 50,
                 borderRadius: 8,
                 borderWidth: 1,
-              }}
-              handleTextChange={setCode}
+                color: tokens.onSurface,
+              } as any}
+              handleTextChange={(text: string) => { setCode(text); setError(""); }}
             />
           </Animated.View>
 
@@ -117,7 +191,6 @@ const OTPScreen = () => {
                     : "text-outline"
                 }
                 onPress={handleResend}
-                disabled={!canResend}
               >
                 {canResend ? "Renvoyer" : `Renvoyer (${formatTime(timer)})`}
               </Text>
@@ -132,14 +205,25 @@ const OTPScreen = () => {
               onPressIn={pressScale.onPressIn}
               onPressOut={pressScale.onPressOut}
               onPress={handleContinue}
-              style={styles.button}
+              style={[styles.button, submitting && styles.buttonDisabled]}
+              disabled={submitting}
             >
               <Animated.View style={pressScale.style}>
-                <Text className="text-lg font-medium text-on-primary">
-                  Continuer
-                </Text>
+                {submitting ? (
+                  <ActivityIndicator size="large" color={tokens.onAccent} />
+                ) : (
+                  <Text className="text-lg font-medium text-on-primary" numberOfLines={1}>
+                    Continuer
+                  </Text>
+                )}
               </Animated.View>
             </TouchableOpacity>
+            {error ? (
+              <Alert icon={AlertCircle} variant="destructive" className="mt-4">
+                <AlertTitle>Erreur</AlertTitle>
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
+            ) : null}
           </Animated.View>
         </View>
       </ScrollView>
@@ -157,5 +241,8 @@ const styles = StyleSheet.create({
     width: "100%",
     borderRadius: 8,
     backgroundColor: tokens.accent,
+  },
+  buttonDisabled: {
+    opacity: 0.5,
   },
 });

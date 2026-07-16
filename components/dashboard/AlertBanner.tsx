@@ -7,6 +7,7 @@ interface Props {
   message?: string;
   cta?: string;
   onPress?: () => void;
+  visible?: boolean;
 }
 
 export function AlertBanner({
@@ -14,16 +15,20 @@ export function AlertBanner({
   message = "3 transactions imputées cette semaine",
   cta = "Voir les détails →",
   onPress,
+  visible = false,
 }: Props) {
+  if (!visible) return null;
   return (
     <Pressable onPress={onPress} style={styles.container}>
       <AlertTriangle size={20} color={tokens.warning} />
       <View style={styles.content}>
         <Text style={styles.title}>{title}</Text>
         <Text style={styles.message}>{message}</Text>
-        <Pressable>
-          <Text style={styles.cta}>{cta}</Text>
-        </Pressable>
+        {cta ? (
+          <Pressable>
+            <Text style={styles.cta}>{cta}</Text>
+          </Pressable>
+        ) : null}
       </View>
     </Pressable>
   );

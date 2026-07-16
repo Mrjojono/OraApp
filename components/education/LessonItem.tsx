@@ -1,36 +1,35 @@
 import { View, Text, Pressable, StyleSheet } from "react-native";
 import { CheckCircle, PlayCircle, Circle } from "lucide-react-native";
-import type { EducationLesson } from "@/types/education";
+import type { LessonWithProgress } from "@/types/education";
 import { tokens } from "@/lib/tokens";
 
 interface Props {
-  lesson: EducationLesson;
+  lesson: LessonWithProgress;
   index: number;
-  active?: boolean;
   hasQuiz?: boolean;
   onPress: () => void;
 }
 
-export function LessonItem({ lesson, index, active, hasQuiz, onPress }: Props) {
-  const isLocked = lesson.status === "locked";
-  const isCompleted = lesson.status === "completed";
+export function LessonItem({ lesson, index, hasQuiz, onPress }: Props) {
+  const isCompleted = lesson.progress.completed;
+  const isViewed = !!lesson.progress.viewedAt;
+  const isLocked = !isCompleted && !isViewed && index > 0;
 
   let StatusIcon = Circle;
   let iconColor: string = tokens.muted;
   let numColor: string = tokens.muted;
   let titleColor: string = tokens.onSurface;
-  let timeColor: string = tokens.muted;
+  const timeColor: string = tokens.muted;
 
   if (isCompleted) {
     StatusIcon = CheckCircle;
     iconColor = tokens.positive;
-    numColor = tokens.muted;
-  } else if (isLocked) {
-    StatusIcon = Circle;
-    iconColor = tokens.muted;
-    numColor = tokens.muted;
-    titleColor = tokens.onSurface;
-  } else {
+  } else if (isViewed) {
+    StatusIcon = PlayCircle;
+    iconColor = tokens.accent;
+    numColor = tokens.accent;
+    titleColor = tokens.accent;
+  } else if (!isLocked) {
     StatusIcon = PlayCircle;
     iconColor = tokens.accent;
     numColor = tokens.accent;
@@ -38,6 +37,9 @@ export function LessonItem({ lesson, index, active, hasQuiz, onPress }: Props) {
   }
 
   const num = String(index + 1).padStart(2, "0");
+  const duration = lesson.estimatedMinutes
+    ? `${lesson.estimatedMinutes} min`
+    : "";
 
   return (
     <Pressable
@@ -45,14 +47,18 @@ export function LessonItem({ lesson, index, active, hasQuiz, onPress }: Props) {
       disabled={isLocked}
       style={({ pressed }) => [
         styles.row,
-        active && styles.active,
+        isViewed && !isCompleted && styles.active,
         pressed && !isLocked && styles.pressed,
       ]}
     >
       <Text style={[styles.num, { color: numColor }]}>{num}</Text>
       <View style={styles.content}>
-        <Text style={[styles.title, { color: titleColor }]}>{lesson.title}</Text>
-        <Text style={[styles.time, { color: timeColor }]}>{lesson.duration}</Text>
+        <Text style={[styles.title, { color: titleColor }]}>
+          {lesson.title}
+        </Text>
+        {duration ? (
+          <Text style={[styles.time, { color: timeColor }]}>{duration}</Text>
+        ) : null}
       </View>
       <View style={styles.end}>
         {hasQuiz && (

@@ -13,45 +13,60 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { tokens } from "@/lib/tokens";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 import { OfflineState } from "@/components/ui/OfflineState";
-import { useEducationPath } from "@/queries/useEducation";
+import {
+  useEducationPath,
+  useQuizByLesson,
+  useStartQuiz,
+} from "@/queries/useEducation";
 import { SkeletonCard } from "@/components/ui/Skeleton";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { QuizOption } from "@/components/education/QuizOption";
+import { ProgressBar } from "@/components/ui/ProgressBar";
 import { showAlert } from "@/components/ui/CustomAlert";
 import { BackLink } from "@/components/ui/back-button";
+import { parseLessonRoute } from "@/lib/education/parseLessonRoute";
+import type { QuizPublicQuestion, QuizPublicChoice } from "@/types/education";
 
 export default function Quiz() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
 
-  const parts = id?.split("_") ?? [];
-  const pathId = parts[0];
-  const lessonId = parts[1];
+  const { pathId, lessonId } = parseLessonRoute(id);
 
   const { isConnected, connectionStatus, recheck } = useNetworkStatus();
-  const { data: path, isLoading, error, refetch } = useEducationPath(pathId);
+  const { data: path, isLoading: isLoadingPath } = useEducationPath(pathId);
+  const {
+    data: quizData,
+    isLoading: isLoadingQuiz,
+    error: quizError,
+    refetch,
+  } = useQuizByLesson(lessonId ?? "");
+  const startQuizMutation = useStartQuiz();
 
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [answers, setAnswers] = useState<number[]>([]);
+  const [selectedChoiceIds, setSelectedChoiceIds] = useState<string[]>([]);
 
-  const lesson = path?.lessons.find((l) => l.id === lessonId) ?? null;
-  const quiz = lesson?.quiz ?? null;
-  const path_title = path?.title ?? "";
-  const question = quiz?.questions?.[currentIndex] ?? null;
-  const total = quiz?.questions?.length ?? 0;
-  const selectedIndex = answers[currentIndex] ?? -1;
+  const quiz = quizData?.quiz ?? null;
+  const questions = quiz?.questions ?? [];
+  const question = questions[currentIndex] ?? null;
+  const total = questions.length;
   const isLast = currentIndex === total - 1;
 
+  const selectedChoiceId = selectedChoiceIds[currentIndex] ?? null;
+  const selectedIndex = question
+    ? question.choices.findIndex((c) => c.id === selectedChoiceId)
+    : -1;
+
   const handleSelect = useCallback(
-    (optionIndex: number) => {
-      if (selectedIndex >= 0) return;
+    (choice: QuizPublicChoice) => {
+      if (selectedChoiceId) return;
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      const next = [...answers];
-      next[currentIndex] = optionIndex;
-      setAnswers(next);
+      const next = [...selectedChoiceIds];
+      next[currentIndex] = choice.id;
+      setSelectedChoiceIds(next);
     },
-    [answers, currentIndex, selectedIndex],
+    [selectedChoiceIds, currentIndex, selectedChoiceId],
   );
 
   const animValue = useRef(new Animated.Value(1)).current;
@@ -68,26 +83,23 @@ export default function Quiz() {
   const handleNext = useCallback(() => {
     if (isLast) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      const correctCount = quiz?.questions?.filter(
-        (q, i) => answers[i] === q.correctIndex,
-      ).length ?? 0;
-      const score = Math.round((correctCount / (total || 1)) * 100);
       router.replace(
-        `/education/results/${pathId}_${lessonId}?score=${score}&correct=${correctCount}&total=${total}&answers=${JSON.stringify(answers)}` as any,
+        `/education/results/${pathId}_${lessonId}?answers=${JSON.stringify(selectedChoiceIds)}` as any,
       );
     } else {
       animValue.setValue(0.85);
       setCurrentIndex((i) => i + 1);
     }
-  }, [isLast, quiz, answers, total, pathId, lessonId, router]);
+  }, [isLast, pathId, lessonId, selectedChoiceIds, router, animValue]);
 
-  const progressPercent = total > 0 ? ((currentIndex + 1) / total) * 100 : 0;
+  const progressPercent =
+    total > 0 ? ((currentIndex + 1) / total) * 100 : 0;
 
   if (!isConnected) {
     return <OfflineState variant={connectionStatus} onRetry={recheck} />;
   }
 
-  if (isLoading) {
+  if (isLoadingPath || isLoadingQuiz) {
     return (
       <View style={[styles.container, { paddingTop: insets.top }]}>
         <BackLink onPress={() => router.back()} />
@@ -101,7 +113,7 @@ export default function Quiz() {
     );
   }
 
-  if (error) {
+  if (quizError) {
     return (
       <View style={[styles.container, { paddingTop: insets.top }]}>
         <BackLink onPress={() => router.back()} />
@@ -110,7 +122,7 @@ export default function Quiz() {
     );
   }
 
-  if (!quiz || quiz.questions.length === 0) {
+  if (!quiz || total === 0) {
     return (
       <View style={[styles.container, { paddingTop: insets.top }]}>
         <BackLink onPress={() => router.back()} />
@@ -128,13 +140,18 @@ export default function Quiz() {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <BackLink
         onPress={() => {
-          if (answers.length > 0) {
+          if (selectedChoiceIds.length > 0) {
             showAlert({
               title: "Quitter le quiz ?",
               message: "Votre progression sera perdue.",
               buttons: [
                 { text: "Annuler", style: "cancel" },
-                { text: "Quitter", style: "destructive", onPress: () => router.replace(`/education/path/${pathId}` as any) },
+                {
+                  text: "Quitter",
+                  style: "destructive",
+                  onPress: () =>
+                    router.replace(`/education/path/${pathId}` as any),
+                },
               ],
             });
           } else {
@@ -148,35 +165,35 @@ export default function Quiz() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={styles.quizTitle}>{path_title}</Text>
+        <Text style={styles.quizTitle}>{quiz.title}</Text>
 
-        <View style={styles.progRow}>
-          <Text style={styles.progLabel}>
-            Question {currentIndex + 1}/{total}
-          </Text>
-          <View style={styles.barBg}>
-            <View
-              style={[
-                styles.barFill,
-                { width: `${progressPercent}%` },
-              ]}
-            />
-          </View>
-        </View>
+        <ProgressBar
+          label={`Question ${currentIndex + 1}/${total}`}
+          progress={progressPercent}
+        />
 
-        <Animated.View style={[styles.questionCard, { opacity: animValue, transform: [{ scale: animValue }] }]}>
-          <Text style={styles.questionText}>{question.question}</Text>
+        <Animated.View
+          style={[
+            styles.questionCard,
+            { opacity: animValue, transform: [{ scale: animValue }] },
+          ]}
+        >
+          {question ? (
+            <Text style={styles.questionText}>{question.question}</Text>
+          ) : (
+            <Text style={styles.questionText}>Chargement...</Text>
+          )}
         </Animated.View>
 
         <View style={styles.choices}>
-          {question.options.map((opt, i) => (
+          {question?.choices.map((choice) => (
             <QuizOption
-              key={i}
-              label={opt}
-              selected={selectedIndex === i}
-              correct={selectedIndex >= 0 ? i === question.correctIndex : null}
-              disabled={selectedIndex >= 0}
-              onPress={() => handleSelect(i)}
+              key={choice.id}
+              label={choice.text}
+              selected={selectedChoiceId === choice.id}
+              correct={null}
+              disabled={!!selectedChoiceId}
+              onPress={() => handleSelect(choice)}
             />
           ))}
         </View>
@@ -185,16 +202,16 @@ export default function Quiz() {
       <View style={styles.footer}>
         <Pressable
           onPress={handleNext}
-          disabled={selectedIndex < 0}
+          disabled={!selectedChoiceId}
           style={({ pressed }) => [
             styles.cta,
-            pressed && selectedIndex >= 0 && { opacity: 0.8 },
+            pressed && selectedChoiceId && { opacity: 0.8 },
           ]}
         >
           <Text
             style={[
               styles.ctaText,
-              selectedIndex < 0 && styles.ctaTextDisabled,
+              !selectedChoiceId && styles.ctaTextDisabled,
             ]}
           >
             {isLast ? "Voir les résultats" : "Question suivante"}
@@ -240,26 +257,6 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     color: tokens.onSurface,
     fontFamily: "DMSans_600SemiBold",
-  },
-  progRow: {
-    gap: 12,
-  },
-  progLabel: {
-    fontSize: 12,
-    fontWeight: "500",
-    color: tokens.onSurfaceVariant,
-    fontFamily: "DMSans_500Medium",
-  },
-  barBg: {
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: tokens.surfaceDim,
-    overflow: "hidden",
-  },
-  barFill: {
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: tokens.accent,
   },
   questionCard: {
     borderRadius: 14,

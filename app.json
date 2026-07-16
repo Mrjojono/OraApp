@@ -31,7 +31,19 @@
         "android.permission.VIBRATE",
         "android.permission.POST_NOTIFICATIONS"
       ],
-      "googleServicesFile": "./google-services.json"
+      "googleServicesFile": "./google-services.json",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "categories": ["BROWSABLE", "DEFAULT"],
+          "data": { "scheme": "oraapp", "host": "set-password" }
+        },
+        {
+          "action": "VIEW",
+          "categories": ["BROWSABLE", "DEFAULT"],
+          "data": { "scheme": "https", "host": "app.orabank.ci", "pathPrefix": "/auth/set-password" }
+        }
+      ]
     },
     "web": {
       "output": "static",

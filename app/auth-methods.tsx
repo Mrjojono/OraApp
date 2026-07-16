@@ -31,7 +31,7 @@ export default function AuthMethodsPage() {
       const level = await LocalAuthentication.getEnrolledLevelAsync();
       const hasPin =
         level === LocalAuthentication.SecurityLevel.SECRET ||
-        level === LocalAuthentication.SecurityLevel.BIOMETRIC;
+        level === LocalAuthentication.SecurityLevel.BIOMETRIC_WEAK;
 
       const detected: AuthMethod[] = [];
       if (types.includes(LocalAuthentication.AuthenticationType.FACIAL_RECOGNITION)) {

@@ -14,26 +14,29 @@ interface Props {
 
 export function OraScoreCard({
   label = "OraScore",
-  badge = "CRITIQUE",
-  score = 75,
-  changeText = "+21 pts ce mois",
-  scorePercent = 75,
-  tipText = "Améliorez votre épargne",
+  badge,
+  score,
+  changeText,
+  scorePercent = 0,
+  tipText,
   ctaText = "Recommandations →",
   onCtaPress,
 }: Props) {
+  const hasData = typeof score === "number";
   return (
     <View style={styles.card}>
       <View style={styles.header}>
         <Text style={styles.label}>{label}</Text>
-        <View style={styles.badge}>
-          <Text style={styles.badgeText}>{badge}</Text>
-        </View>
+        {badge ? (
+          <View style={styles.badge}>
+            <Text style={styles.badgeText}>{badge}</Text>
+          </View>
+        ) : null}
       </View>
 
       <View style={styles.scoreSection}>
-        <Text style={styles.scoreNum}>{score}</Text>
-        <Text style={styles.scoreChange}>{changeText}</Text>
+        <Text style={styles.scoreNum}>{hasData ? score : "—"}</Text>
+        {changeText ? <Text style={styles.scoreChange}>{changeText} </Text> : null}
       </View>
 
       <View style={styles.gaugeTrack}>
@@ -41,7 +44,7 @@ export function OraScoreCard({
       </View>
 
       <View style={styles.footer}>
-        <Text style={styles.tip}>{tipText}</Text>
+        <Text style={styles.tip}>{tipText ?? "Chargement du score…"}</Text>
         <Pressable onPress={onCtaPress}>
           <Text style={styles.cta}>{ctaText}</Text>
         </Pressable>
@@ -96,6 +99,7 @@ const styles = StyleSheet.create({
     fontFamily: "DMSans_500Medium",
     fontSize: 12,
     color: tokens.positive,
+    width:200
   },
   gaugeTrack: {
     height: 8,

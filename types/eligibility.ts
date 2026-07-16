@@ -66,6 +66,13 @@ export interface EligibilityResult {
   partialRules: RuleResult[];
 }
 
+export interface EvaluateEligibilityDto {
+  customerId: string;
+  productCode: string;
+  inputs?: Record<string, number | boolean | string>;
+  mode?: "matrix" | "rules";
+}
+
 export function getStatusColor(status: EligibilityStatus): string {
   switch (status) {
     case "ELIGIBLE": return "#34C759";

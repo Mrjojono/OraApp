@@ -72,8 +72,9 @@ export default function ObjectifsPage() {
     }
     createGoalMut.mutate(
       {
-        label: goalName.trim(),
+        title: goalName.trim(),
         targetAmount: parseInt(goalTarget) || 0,
+        currentAmount: 0,
         monthlyContribution: parseInt(goalMonthly) || 0,
       },
       {
@@ -218,7 +219,7 @@ export default function ObjectifsPage() {
                   {goal.targetAmount.toLocaleString("fr-FR")} F
                 </Text>
                 <Text style={styles.goalMonthly}>
-                  {goal.monthlyContribution.toLocaleString("fr-FR")} F/mois
+                  {(goal.monthlyContribution ?? 0).toLocaleString("fr-FR")} F/mois
                 </Text>
               </View>
             </View>

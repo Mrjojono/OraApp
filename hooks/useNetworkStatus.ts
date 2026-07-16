@@ -2,8 +2,8 @@ import { useCallback } from "react";
 import { create } from "zustand";
 import { api } from "@/services/api";
 
-const PING_INTERVAL = 30_000;
-const PING_TIMEOUT = 5_000;
+const PING_INTERVAL = Number(process.env.EXPO_PUBLIC_PING_INTERVAL_MS) || 30_000;
+const PING_TIMEOUT = Number(process.env.EXPO_PUBLIC_PING_TIMEOUT_MS) || 5_000;
 
 export type ConnectionStatus = "connected" | "no-network" | "server-down";
 

@@ -8,6 +8,8 @@ import {
   fetchUnreadCount,
   markAsRead,
   markAllAsRead,
+  deleteNotification,
+  deleteAllNotifications,
 } from "@/services/notifications";
 import { useNotificationStore } from "@/stores/notificationStore";
 
@@ -66,6 +68,42 @@ export function useMarkAllRead() {
     mutationFn: () => markAllAsRead(),
     onMutate: async () => {
       useNotificationStore.getState().markAllRead();
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY });
+    },
+  });
+}
+
+export function useDeleteNotification() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string) => deleteNotification(id),
+    onMutate: async (id) => {
+      const store = useNotificationStore.getState();
+      const existed = store.notifications.find((n) => n.id === id);
+      store.markRead(id);
+      useNotificationStore.setState((state) => ({
+        notifications: state.notifications.filter((n) => n.id !== id),
+        unreadCount: existed && !existed.isRead
+          ? Math.max(0, state.unreadCount - 1)
+          : state.unreadCount,
+      }));
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY });
+    },
+  });
+}
+
+export function useDeleteAllNotifications() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: () => deleteAllNotifications(),
+    onMutate: async () => {
+      useNotificationStore.getState().clear();
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY });

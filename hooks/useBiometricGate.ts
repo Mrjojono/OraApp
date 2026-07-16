@@ -4,6 +4,7 @@ import * as LocalAuthentication from "expo-local-authentication";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 const BIOMETRIC_PREF_KEY = "biometricEnabled";
+const INACTIVITY_TIMEOUT_MS = Number(process.env.EXPO_PUBLIC_BIOMETRIC_TIMEOUT_MS) || 30_000;
 
 export type BiometricType = "faceid" | "fingerprint" | "iris" | null;
 
@@ -33,6 +34,7 @@ export function useBiometricGate(): BiometricGateState {
   const [isEnabled, setIsEnabled] = useState(false);
   const [biometricType, setBiometricType] = useState<BiometricType>(null);
   const appStateRef = useRef(AppState.currentState);
+  const backgroundTimestamp = useRef(Date.now());
 
   useEffect(() => {
     (async () => {
@@ -60,8 +62,14 @@ export function useBiometricGate(): BiometricGateState {
         appStateRef.current.match(/inactive|background/) &&
         state === "active"
       ) {
-        const pref = await AsyncStorage.getItem(BIOMETRIC_PREF_KEY);
-        if (pref === "true") setIsLocked(true);
+        const elapsed = Date.now() - backgroundTimestamp.current;
+        if (elapsed >= INACTIVITY_TIMEOUT_MS) {
+          const pref = await AsyncStorage.getItem(BIOMETRIC_PREF_KEY);
+          if (pref === "true") setIsLocked(true);
+        }
+      }
+      if (state === "background" || state === "inactive") {
+        backgroundTimestamp.current = Date.now();
       }
       appStateRef.current = state;
     });

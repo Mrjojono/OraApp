@@ -13,16 +13,16 @@ export default function ProfileInfo() {
   const { user } = useAuth();
 
   const rows: InfoRow[] = [
-    { icon: Mail, label: "Email", value: user?.email ?? "nestor@email.com" },
+    { icon: Mail, label: "Email", value: user?.email ?? "—" },
     {
       icon: Phone,
       label: "Téléphone",
-      value: user?.username ?? "+225 01 02 03 04 05",
+      value: user?.username ?? "—",
     },
     {
       icon: CreditCard,
       label: "Compte",
-      value: "CI0123456789",
+      value: user?.bankCustomerId ? `••••${user.bankCustomerId.slice(-4)}` : "—",
     },
   ];
 

@@ -119,6 +119,8 @@
     --color-on-tertiary-container: #FFFFFF;
 
     --color-error: #FF453A;
+    --color-destructive: #FF453A;
+    --color-destructive-foreground: #FFFFFF;
     --color-on-error: #FFFFFF;
     --color-error-container: rgba(255,69,58,0.12);
     --color-on-error-container: #FF453A;

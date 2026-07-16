@@ -12,9 +12,9 @@ export default function ProfileHeader() {
         <User size={28} color={tokens.onAccent} strokeWidth={2} />
       </View>
       <View style={styles.col}>
-        <Text style={styles.name}>{user?.name ?? "K. Nestor"}</Text>
+        <Text style={styles.name}>{user?.name ?? user?.email ?? "Utilisateur"}</Text>
         <Text style={styles.account}>
-          Compte: {user?.username ?? "CI0123456789"}
+          Compte: {user?.username ?? "—"}
         </Text>
       </View>
     </View>

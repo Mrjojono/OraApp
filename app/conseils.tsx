@@ -23,7 +23,8 @@ const priorityLabel: Record<string, string> = {
 };
 
 export default function ConseilsPage() {
-  const { data: recos, isLoading, error, refetch, isRefetching } = useRecommendations();
+  const { data: recosData, isLoading, error, refetch, isRefetching } = useRecommendations();
+  const recos = recosData?.recommendations ?? [];
 
   if (isLoading) {
     return (

@@ -8,14 +8,26 @@ type StatItem = {
   value: string;
 };
 
-const stats: StatItem[] = [
-  { icon: Banknote, label: "Dépôts", value: "800K F" },
-  { icon: HandCoins, label: "Prêts", value: "500K F" },
-  { icon: PiggyBank, label: "Épargne", value: "150K F" },
-  { icon: Star, label: "Score", value: "75/100" },
-];
+interface Props {
+  deposits?: string;
+  loans?: string;
+  savings?: string;
+  score?: string;
+}
 
-export default function ProfileStats() {
+export default function ProfileStats({
+  deposits = "—",
+  loans = "—",
+  savings = "—",
+  score = "—",
+}: Props) {
+  const stats: StatItem[] = [
+    { icon: Banknote, label: "Dépôts", value: deposits },
+    { icon: HandCoins, label: "Prêts", value: loans },
+    { icon: PiggyBank, label: "Épargne", value: savings },
+    { icon: Star, label: "Score", value: score },
+  ];
+
   return (
     <View style={styles.card}>
       <View style={styles.row}>

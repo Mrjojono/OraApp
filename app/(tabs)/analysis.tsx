@@ -35,14 +35,24 @@ import CategoryDetailSheet from "@/components/analysis/CategoryDetailSheet";
 import RecurringSheet from "@/components/analysis/RecurringSheet";
 import VariableSheet from "@/components/analysis/VariableSheet";
 
-const MONTHS = [
-  { key: "2026-01", label: "Janvier 2026" },
-  { key: "2026-02", label: "Février 2026" },
-  { key: "2026-03", label: "Mars 2026" },
-  { key: "2026-04", label: "Avril 2026" },
-  { key: "2026-05", label: "Mai 2026" },
-  { key: "2026-06", label: "Juin 2026" },
+const MONTH_LABELS = [
+  "Janvier", "Février", "Mars", "Avril", "Mai", "Juin",
+  "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre",
 ];
+
+// Generate the last 6 months dynamically (ending at current month)
+function buildMonths(): { key: string; label: string }[] {
+  const now = new Date();
+  const months: { key: string; label: string }[] = [];
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    months.push({ key, label: `${MONTH_LABELS[d.getMonth()]} ${d.getFullYear()}` });
+  }
+  return months;
+}
+
+const MONTHS = buildMonths();
 
 const MONTH_SNAP = ["40%"];
 

@@ -6,6 +6,7 @@ import {
   RefreshControl,
   StyleSheet,
   Pressable,
+  ActivityIndicator,
 } from "react-native";
 import { useRouter } from "expo-router";
 import {
@@ -23,6 +24,9 @@ import { AlertBanner } from "@/components/dashboard/AlertBanner";
 import { OraScoreCard } from "@/components/dashboard/OraScoreCard";
 import { BudgetCard } from "@/components/dashboard/BudgetCard";
 import { syncNewSms } from "@/services/sms-sync";
+import { useExpensesCategories, useFullOverview } from "@/queries/useAnalysis";
+import { useScore } from "@/queries/useScore";
+import { useAuthStore } from "@/stores/authStore";
 
 import {
   Home,
@@ -41,61 +45,33 @@ const BORDER = tokens.outline;
 const categoryIcons: Record<string, (c: string) => React.ReactNode> = {
   LOGEMENT: (c) => <Home size={16} color={c} />,
   NOURRITURE: (c) => <UtensilsCrossed size={16} color={c} />,
+  ALIMENTATION: (c) => <UtensilsCrossed size={16} color={c} />,
   TRANSPORT: (c) => <Car size={16} color={c} />,
   LOISIRS: (c) => <Gamepad2 size={16} color={c} />,
   SERVICES: (c) => <Wrench size={16} color={c} />,
 };
 
-const budgetItems = [
-  {
-    key: "LOGEMENT",
-    label: "Logement",
-    amount: 154000,
-    color: tokens.accent,
-    percent: 40,
-    count: 3,
-  },
-  {
-    key: "NOURRITURE",
-    label: "Alimentation",
-    amount: 96250,
-    color: tokens.warning,
-    percent: 25,
-    count: 8,
-  },
-  {
-    key: "TRANSPORT",
-    label: "Transport",
-    amount: 57750,
-    color: tokens.positive,
-    percent: 15,
-    count: 5,
-  },
-  {
-    key: "LOISIRS",
-    label: "Loisirs",
-    amount: 38500,
-    color: "#FFC043",
-    percent: 10,
-    count: 4,
-  },
-  {
-    key: "SERVICES",
-    label: "Services",
-    amount: 38500,
-    color: "#A5A5A5",
-    percent: 10,
-    count: 2,
-  },
-];
+const categoryColors: Record<string, string> = {
+  LOGEMENT: tokens.accent,
+  NOURRITURE: tokens.warning,
+  ALIMENTATION: tokens.warning,
+  TRANSPORT: tokens.positive,
+  LOISIRS: "#FFC043",
+  SERVICES: "#A5A5A5",
+  AUTRES: "#A5A5A5",
+  DIVERS: "#A5A5A5",
+};
 
-const totalBudget = budgetItems
-  .reduce((sum, i) => sum + i.amount, 0)
-  .toLocaleString("fr-FR");
-
-const dominantCategory = budgetItems.reduce((max, i) =>
-  i.percent > max.percent ? i : max,
-).key;
+const categoryLabels: Record<string, string> = {
+  LOGEMENT: "Logement",
+  NOURRITURE: "Alimentation",
+  ALIMENTATION: "Alimentation",
+  TRANSPORT: "Transport",
+  LOISIRS: "Loisirs",
+  SERVICES: "Services",
+  AUTRES: "Autres",
+  DIVERS: "Divers",
+};
 
 const styles = StyleSheet.create({
   scroll: {
@@ -192,6 +168,17 @@ const Index = () => {
   const [refreshing, setRefreshing] = useState(false);
   const budgetSheetRef = useRef<BottomSheetModal>(null);
   const alertSheetRef = useRef<BottomSheetModal>(null);
+  const customerId = useAuthStore((s) => s.bankCustomerId);
+  const now = new Date();
+  const { data: expenseCategories, isLoading: isLoadingCategories } = useExpensesCategories({
+    year: now.getFullYear(),
+    month: now.getMonth() + 1,
+  });
+  const { data: overview } = useFullOverview({
+    year: now.getFullYear(),
+    month: now.getMonth() + 1,
+  });
+  const { data: scoreData } = useScore();
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -205,9 +192,22 @@ const Index = () => {
     budgetSheetRef.current?.present();
   }, []);
 
-  if (!isConnected) {
-    return <OfflineState variant={connectionStatus} onRetry={recheck} />;
-  }
+  const budgetItems = (expenseCategories?.categories ?? []).map((cat) => ({
+    key: cat.category,
+    label: categoryLabels[cat.category] ?? cat.category,
+    amount: cat.amount,
+    color: categoryColors[cat.category] ?? tokens.accent,
+    percent: cat.percent,
+    count: cat.count,
+  }));
+
+  const totalBudget = budgetItems
+    .reduce((sum, i) => sum + i.amount, 0)
+    .toLocaleString("fr-FR");
+
+  const dominantCategory = budgetItems.length > 0
+    ? budgetItems.reduce((max, i) => (i.percent > max.percent ? i : max)).key
+    : "";
 
   const onQuickAction = useCallback(
     (label: string) => {
@@ -233,6 +233,10 @@ const Index = () => {
     alertSheetRef.current?.present();
   }, []);
 
+  if (!isConnected) {
+    return <OfflineState variant={connectionStatus} onRetry={recheck} />
+  }
+
   return (
     <View className="flex-1" style={{ backgroundColor: tokens.background }}>
       <ScrollView
@@ -244,11 +248,51 @@ const Index = () => {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        <BalanceSection />
+        <BalanceSection
+          amount={overview?.cashFlow
+            ? `${overview.cashFlow.netFlow.toLocaleString("fr-FR")} F`
+            : undefined}
+          changeText={overview?.cashFlow
+            ? `${overview.cashFlow.totalCredits.count} revenus / ${overview.cashFlow.totalDebits.count} dépenses`
+            : undefined}
+        />
         <QuickActions onPress={onQuickAction} />
-        <AlertBanner onPress={openAlertDetail} />
-        <OraScoreCard onCtaPress={() => router.push("/conseils")} />
-        <BudgetCard onSeeAll={openBudgetSheet} />
+        <AlertBanner
+          onPress={openAlertDetail}
+          visible={!!overview?.cashFlow && overview.cashFlow.netFlow < 0}
+          title="Risque de découvert"
+          message={overview?.cashFlow ? `${overview.cashFlow.totalDebits.count} dépenses détectées ce mois` : ""}
+        />
+        <OraScoreCard
+          score={scoreData?.globalScore}
+          scorePercent={scoreData?.globalScore}
+          badge={scoreData?.globalScore
+            ? scoreData.globalScore >= 70
+              ? "BON"
+              : scoreData.globalScore >= 50
+                ? "MOYEN"
+                : scoreData.globalScore >= 30
+                  ? "ATTENTION"
+                  : "CRITIQUE"
+            : undefined}
+          changeText={scoreData?.label}
+          tipText={scoreData?.globalScore
+            ? `Score: ${scoreData.globalScore}/100`
+            : undefined}
+          onCtaPress={() => router.push("/conseils")}
+        />
+        <BudgetCard
+          total={expenseCategories?.totalExpenses
+            ? `${expenseCategories.totalExpenses.toLocaleString("fr-FR")} F`
+            : undefined}
+          items={budgetItems.length > 0 ? budgetItems.map((b) => ({
+            label: b.label,
+            amount: b.amount,
+            color: b.color,
+            percent: b.percent,
+          })) : undefined}
+          onSeeAll={openBudgetSheet}
+        />
       </ScrollView>
 
       <BottomSheetModal
@@ -271,7 +315,10 @@ const Index = () => {
             <Text style={styles.headerTotal}>{totalBudget} F</Text>
           </View>
 
-          {budgetItems.map((item) => {
+          {isLoadingCategories ? (
+            <ActivityIndicator size="large" color={tokens.accent} />
+          ) : (
+            budgetItems.map((item) => {
             const renderIcon =
               categoryIcons[item.key] ?? categoryIcons.LOGEMENT;
             const isDominant = item.key === dominantCategory;
@@ -323,7 +370,8 @@ const Index = () => {
                 </View>
               </View>
             );
-          })}
+          })
+          )}
         </BottomSheetView>
       </BottomSheetModal>
 
@@ -347,41 +395,71 @@ const Index = () => {
           </Text>
 
           <View style={styles.item}>
-            <Text style={styles.labelArea}>
-              <Text style={styles.label}>Jours à découvert ce mois</Text>
-              {"\n"}
-              <Text style={styles.subtitle}>8 jours sur 30</Text>
-            </Text>
-            <Text style={[styles.percent, { color: tokens.negative, fontSize: 16 }]}>
-              27%
+            <View style={styles.labelArea}>
+              <Text style={styles.label}>Flux net du mois</Text>
+              <Text style={styles.subtitle}>
+                {overview?.cashFlow
+                  ? `${overview.cashFlow.netFlow.toLocaleString("fr-FR")} F`
+                  : "Indisponible"}
+              </Text>
+            </View>
+            <Text
+              style={[
+                styles.percent,
+                {
+                  color:
+                    overview?.cashFlow && overview.cashFlow.netFlow < 0
+                      ? tokens.negative
+                      : tokens.positive,
+                  fontSize: 16,
+                },
+              ]}
+            >
+              {overview?.cashFlow
+                ? `${overview.cashFlow.totalDebits.count} dep.`
+                : "—"}
             </Text>
           </View>
 
           <View style={styles.item}>
-            <Text style={styles.labelArea}>
-              <Text style={styles.label}>Frais de découvert estimés</Text>
-              {"\n"}
-              <Text style={styles.subtitle}>3 transactions imputées cette semaine</Text>
-            </Text>
-            <Text style={[styles.percent, { color: tokens.warning, fontSize: 16 }]}>
-              12 500 F
+            <View style={styles.labelArea}>
+              <Text style={styles.label}>Total dépensé</Text>
+              <Text style={styles.subtitle}>
+                {overview?.cashFlow
+                  ? `${overview.cashFlow.totalDebits.amount.toLocaleString("fr-FR")} F`
+                  : "Indisponible"}
+              </Text>
+            </View>
+            <Text
+              style={[styles.percent, { color: tokens.warning, fontSize: 16 }]}
+            >
+              {overview?.cashFlow
+                ? `${overview.cashFlow.totalDebits.count} trans.`
+                : "—"}
             </Text>
           </View>
 
           <View style={styles.item}>
-            <Text style={styles.labelArea}>
-              <Text style={styles.label}>Dernière période négative</Text>
-              {"\n"}
-              <Text style={styles.subtitle}>Du 15 au 22 juin 2026</Text>
-            </Text>
-            <Text style={[styles.percent, { color: tokens.negative, fontSize: 16 }]}>
-              -8 400 F
+            <View style={styles.labelArea}>
+              <Text style={styles.label}>Revenus reçus</Text>
+              <Text style={styles.subtitle}>
+                {overview?.cashFlow
+                  ? `${overview.cashFlow.totalCredits.amount.toLocaleString("fr-FR")} F`
+                  : "Indisponible"}
+              </Text>
+            </View>
+            <Text
+              style={[styles.percent, { color: tokens.positive, fontSize: 16 }]}
+            >
+              {overview?.cashFlow
+                ? `${overview.cashFlow.totalCredits.count} trans.`
+                : "—"}
             </Text>
           </View>
 
           <Pressable
             onPress={() => {
-              alertSheetRef.current?.close();
+              alertSheetRef.current?.dismiss();
               router.push("/securite");
             }}
             style={({ pressed }) => [
